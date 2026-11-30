@@ -741,7 +741,7 @@ function parse(t){
   return {name:t, qty:q, unit:u, explicit};
 }
 
-const APP_V = "62";
+const APP_V = "64";
 /* ---------- iconen ---------- */
 const IC = {
   list:"<path d='M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01'/>",
@@ -1033,7 +1033,27 @@ function curStop(stops){
   const left = s => s.entries.some(([, v]) => !v.checked && !v.missing);
   return (done[0] && left(done[0][0]) ? done[0][0] : stops.find(left)) || stops[stops.length - 1] || null;
 }
+// Tijdens het winkelen: vragen of je een winkel overslaat, en vanzelf afronden als alles gedaan is.
+let tourAsked = new Set(), tourFinAsked = 0;
+function tourCheck(){
+  if (!document.body.classList.contains("shop") || !tourOn() || $("modalHost").firstChild) return;
+  const t = S.state.tour, stops = tourStops(), handled = ([, v]) => v.checked || v.missing;
+  // Al iets gepakt in een latere winkel, terwijl een eerdere nog onaangeroerd is? Dan vragen of die vandaag vervalt.
+  const last = stops.map((s, i) => s.entries.some(e => e[1].checked) ? i : -1).reduce((a, b) => Math.max(a, b), -1);
+  const skip = stops.find((s, i) => i < last && !s.entries.some(handled) && s.entries.length && !tourAsked.has(t.at + s.key) && !(t.asked || []).includes(s.key));
+  if (skip) {
+    tourAsked.add(t.at + skip.key);
+    const nx = stops[last];
+    $("modalHost").innerHTML = "<div class='modal center' data-a='modalbg'><div class='mcard' role='dialog' aria-label='Winkel overslaan'><h2>" + esc(skip.name) + " overslaan?</h2><p class='mlead' style='margin:0 2px'>Je bent bij " + esc(nx.name) + " begonnen, maar " + esc(skip.name) + " stond eerder op de route. Ga je daar vandaag niet heen, dan haal ik hem uit deze ronde. De producten blijven gewoon op de lijst staan.</p>" +
+      "<div class='line' style='margin-top:18px'><button class='btn sec grow' data-a='tnoskip' data-k='" + esc(skip.key) + "'>Ik ga er nog heen</button><button class='btn grow' data-a='tskip' data-k='" + esc(skip.key) + "'>Overslaan</button></div></div></div>";
+    return;
+  }
+  // Alles gepakt of niet gevonden: meteen het afrondscherm tonen (een keer per ronde).
+  const all = stops.flatMap(s => s.entries);
+  if (all.length && all.every(handled) && tourFinAsked !== t.at) { tourFinAsked = t.at; setTimeout(() => { if (tourOn() && !$("modalHost").firstChild) finish(); }, 700); }
+}
 function renderTour(){
+  setTimeout(tourCheck, 0);
   const stops = tourStops(), all = stops.flatMap(s => s.entries), done = all.filter(([, v]) => v.checked), cur = curStop(stops);
   const sup = stops.filter(s => s.type === "s" && !s.st.plain);
   $("progWrap").hidden = !all.length;
@@ -1522,6 +1542,12 @@ const ACT = {
   missnext:(k, t) => { const it = S.items[k], was = it.store || "", s = t.dataset.s; DB.set("items", k, {store:s, missing:false}); flashKey = k; toast(it.name + " bij " + t.dataset.n + " halen", "Ongedaan maken", () => DB.set("items", k, {store:was, missing:true})); },
   swmiss:(k, t) => { const col = t.dataset.x ? "xitems" : "items"; swDo(t, k => { const it = S[col][k]; if (!it) return; DB.set(col, k, {missing:true}); toast(it.name + " niet gevonden", "Ongedaan maken", () => DB.set(col, k, {missing:false})); }); },
   swnext:(k, t) => { const s = t.dataset.s, n = t.dataset.n; swDo(t, k => { const it = S.items[k]; if (!it) return; const was = it.store || ""; DB.set("items", k, {store:s}); toast(it.name + " bij " + n + " halen", "Ongedaan maken", () => DB.set("items", k, {store:was})); }); },
+  tskip:k => {
+    closeModal(); const t = {...S.state.tour}, stops = (t.stops || []).filter(x => x !== k), name = (tourStops([k])[0] || {}).name || "Winkel";
+    DB.set("state", "tour", {stops, asked:[...(t.asked || []), k]}); render(true);
+    toast(name + " overgeslagen", "Ongedaan maken", () => { DB.set("state", "tour", {stops:t.stops, asked:t.asked || []}); render(true); });
+  },
+  tnoskip:k => { closeModal(); DB.set("state", "tour", {asked:[...((S.state.tour || {}).asked || []), k]}); },
   finish:finish, finishok:() => { closeModal(); finishNow(); }, modalclose:closeModal,
   tourstop:() => { closeModal(); const t = {...S.state.tour}; DB.set("state", "tour", {active:false}); setShop(false); window.scrollTo(0, 0); toast("Winkelronde gestopt", "Ongedaan maken", () => { DB.set("state", "tour", {...t, active:true, at:Date.now()}); setShop(true); }); },
   clear:clearDone,
@@ -1574,9 +1600,10 @@ const ACT = {
     if (!startSel.length) return;
     if (startMode === "edit") { const single = S.state.tour && S.state.tour.single; DB.set("state", "tour", single ? {stops:startSel.slice(), at:Date.now()} : {stops:startSel.slice(), route:startSel.slice(), at:Date.now()}); closeModal(); render(true); toast("Winkelronde aangepast"); return; }
     if (startMode === "stale") finishNow(true);
+    if (startMode !== "edit") { const full = startSel.filter(k => tourStops([k]).some(s => s.entries.some(([, v]) => !v.checked))); if (full.length) startSel = full; }
     const keep = (S.state.tour && (S.state.tour.route || S.state.tour.stops)) || [];
     notifyTour(startSel);
-    DB.set("state", "tour", only === true ? {stops:startSel.slice(), route:keep, single:true, active:true, by:me(), at:Date.now()} : {stops:startSel.slice(), route:startSel.slice(), single:false, active:true, by:me(), at:Date.now()});
+    DB.set("state", "tour", only === true ? {stops:startSel.slice(), route:keep, single:true, active:true, by:me(), at:Date.now(), asked:[]} : {stops:startSel.slice(), route:startSel.slice(), single:false, active:true, by:me(), at:Date.now(), asked:[]});
     closeModal(); watchSeen = null; setShop(true); window.scrollTo(0, 0); toast("Tik om af te vinken, veeg opzij voor meer opties");
   },
   share:() => {
@@ -1875,6 +1902,17 @@ function watchFromPush(){
   if (t.active && t.by && t.by !== me()) { if (route !== "lijst") go("lijst"); setTimeout(() => setWatch(true), 50); }
   else toast("De winkelronde is al afgelopen");
 }
+// Terug in de app na een tijdje op de achtergrond: de live-verbinding met Firestore kan dan "hangen"
+// (vooral op Android), waardoor wijzigingen van de ander pas na vernieuwen binnenkomen.
+// Dan de verbinding even opnieuw opbouwen; Firestore haalt daarna vanzelf alles bij.
+let hiddenAt = 0;
+const reconnect = () => { if (DB !== Fire || !Fire.db) return; Fire.F.disableNetwork(Fire.db).then(() => Fire.F.enableNetwork(Fire.db)).then(() => render()).catch(() => {}); };
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (hiddenAt && Date.now() - hiddenAt > 20000) reconnect();
+  hiddenAt = 0;
+});
+addEventListener("online", reconnect);
 let swipeReset = () => {};
 // Vegen naar links of rechts in een gewone lijst: de volgende of vorige lijst schuift er als echte pagina naast mee,
 // en de titel bovenin (logo en naam) schuift ook mee. Niet tijdens winkelen of meekijken.
