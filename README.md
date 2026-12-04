@@ -58,3 +58,15 @@ Start iemand een winkelronde, dan krijgen de anderen een melding ("Anne is gaan 
 - Variabelen bij Cloudflare (Pages, Settings, Variables and Secrets): `VAPID_PUBLIC_KEY` (gewoon) en `VAPID_PRIVATE_KEY` (Secret). Beide staan in `vapid-private.local.txt` (niet in git). De openbare sleutel staat ook in `index.html`.
 - Aanmelden doet ieder apparaat zelf in Meer, Instellingen, Meldingen. Het adres komt in Firestore-collectie `push`; de functie leest die met het token van de winkelaar, dus alleen het gezin kan meldingen laten versturen.
 - Het Cloudflare-adres (`*.pages.dev`) moet in Firebase bij Authentication, Settings, Authorized domains staan.
+
+## Later: herinnering als een ronde stilligt (na de verhuizing naar Cloudflare)
+
+Doel: wie aan het winkelen is en 30 minuten niets afvinkt (vaak: al bij de kassa), krijgt een melding "Je winkelronde staat nog open" met de knop **Ronde afronden**. Na 2 uur rondt de app de ronde zelf af; dat werkt nu al zonder server.
+
+Wat al klaar staat in de app:
+- `state/tour.last`: tijdstip van het laatste vinkje (en `at` = start, `by` = wie winkelt, `active`).
+- `sw.js` toont knoppen onder een melding: stuur `acties:[{actie:"afronden", titel:"Ronde afronden", url:"./?afronden=1"}]` mee.
+- De app opent met `?afronden=1` direct het afrondscherm, met de keuze per product wat toch gekocht is.
+- Na automatisch afronden (2 uur stil) staat in `state/naloop` welke producten niet waren afgevinkt; de winkelaar krijgt bij het openen eenmalig de vraag wat toch gekocht is.
+
+Nog te bouwen op Cloudflare: een aparte Worker met een Cron Trigger (bijvoorbeeld elke 10 minuten). Die heeft een Firebase-serviceaccount nodig (Secret), omdat er geen gebruiker ingelogd is om mee te lezen. Stappen per run: `state/tour` lezen; als `active` en `now - max(at, last) > 30 min` en nog geen `herinnerd`, dan via dezelfde versleuteling als `functions/api/push.js` een melding sturen naar de apparaten in `push` met het e-mailadres van de winkelaar (`state/tour.mail`), en `herinnerd:true` op de tour zetten.

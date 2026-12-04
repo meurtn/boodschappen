@@ -40,12 +40,15 @@ self.addEventListener("push", e => {
   let m = {}; try { m = e.data ? e.data.json() : {}; } catch { m = {tekst:e.data ? e.data.text() : ""}; }
   e.waitUntil(self.registration.showNotification(String(m.titel || "Lijstjes").slice(0, 120), {
     body:String(m.tekst || "").slice(0, 240), tag:m.tag || "lijstjes", renotify:true,
-    icon:"icon-192.png", badge:"icon-192.png", data:{url:m.url || "./"}
+    icon:"icon-192.png", badge:"icon-192.png",
+    // Knoppen onder de melding, bv. {actie:"afronden", titel:"Ronde afronden", url:"./?afronden=1"} (voor de herinnering na 30 minuten).
+    actions:(Array.isArray(m.acties) ? m.acties : []).slice(0, 2).map(a => ({action:String(a.actie), title:String(a.titel)})),
+    data:{url:m.url || "./", acties:Object.fromEntries((Array.isArray(m.acties) ? m.acties : []).map(a => [String(a.actie), String(a.url || "./")]))}
   }));
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();
-  const doel = new URL((e.notification.data && e.notification.data.url) || "./", self.registration.scope).href;
+  const d = e.notification.data || {}, doel = new URL((e.action && d.acties && d.acties[e.action]) || d.url || "./", self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({type:"window", includeUncontrolled:true}).then(ws => {
     const w = ws.find(c => c.url.startsWith(self.registration.scope));
     if (w) return w.navigate(doel).then(c => (c || w).focus()).catch(() => w.focus());

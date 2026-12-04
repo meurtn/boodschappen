@@ -348,6 +348,12 @@ body:has(.sorting){user-select:none;-webkit-user-select:none}
 .stopcard{padding-bottom:12px}
 .stopcard .shead+.group{margin-top:4px!important}
 .ttl{display:inline-flex;align-items:center;gap:9px}
+.rpbox{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.stat+.rpbox,.mlead+.rpbox{border-top:0;padding-top:4px}
+.rph{display:flex;align-items:center;gap:4px;font-size:15px}.rph .btn.text{padding:6px 8px;font-size:14px}
+.rplist{max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:14px}
+.rp{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line);cursor:pointer}.rp:last-child{border-bottom:0}
+.rp input{width:20px;height:20px;accent-color:var(--acc);flex:none}.rp small{color:var(--mute)}
 .mnote{background:var(--soft);color:var(--acc);border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 12px}
 .onlyone{display:flex;align-items:center;gap:10px;justify-content:flex-start;text-align:left;margin:2px 0 4px;padding:12px 14px}
 .onlyone small{font-size:13px;opacity:.85;font-weight:400}
@@ -741,7 +747,7 @@ function parse(t){
   return {name:t, qty:q, unit:u, explicit};
 }
 
-const APP_V = "64";
+const APP_V = "65";
 /* ---------- iconen ---------- */
 const IC = {
   list:"<path d='M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01'/>",
@@ -1034,7 +1040,7 @@ function curStop(stops){
   return (done[0] && left(done[0][0]) ? done[0][0] : stops.find(left)) || stops[stops.length - 1] || null;
 }
 // Tijdens het winkelen: vragen of je een winkel overslaat, en vanzelf afronden als alles gedaan is.
-let tourAsked = new Set(), tourFinAsked = 0;
+let tourAsked = new Set(), tourFinAsked = 0, tourHandled = -1;
 function tourCheck(){
   if (!document.body.classList.contains("shop") || !tourOn() || $("modalHost").firstChild) return;
   const t = S.state.tour, stops = tourStops(), handled = ([, v]) => v.checked || v.missing;
@@ -1048,6 +1054,9 @@ function tourCheck(){
       "<div class='line' style='margin-top:18px'><button class='btn sec grow' data-a='tnoskip' data-k='" + esc(skip.key) + "'>Ik ga er nog heen</button><button class='btn grow' data-a='tskip' data-k='" + esc(skip.key) + "'>Overslaan</button></div></div></div>";
     return;
   }
+  // Laatste activiteit bijhouden (een schrijfactie per vinkje), zodat een server later kan zien dat de ronde stilligt.
+  const nh = stops.flatMap(s => s.entries).filter(handled).length;
+  if (nh !== tourHandled) { if (nh > 0) DB.set("state", "tour", {last:Date.now()}); tourHandled = nh; }
   // Alles gepakt of niet gevonden: meteen het afrondscherm tonen (een keer per ronde).
   const all = stops.flatMap(s => s.entries);
   if (all.length && all.every(handled) && tourFinAsked !== t.at) { tourFinAsked = t.at; setTimeout(() => { if (tourOn() && !$("modalHost").firstChild) finish(); }, 700); }
@@ -1091,9 +1100,10 @@ function startCands(){
   return sl.concat(xl).sort((a, b) => (b.n > 0) - (a.n > 0) || a.name.localeCompare(b.name));
 }
 let startMode = "new";
+// Laatste teken van leven in de ronde: start, laatste vinkje, of het tijdstip dat de app bijhoudt (t.last).
+function tourLast(){ const t = S.state.tour || {}; return Math.max(t.at || 0, t.last || 0, ...tourStops().flatMap(s => s.entries.map(([, v]) => v.checkedAt || 0))); }
 function tourStale(){
-  const t = S.state.tour || {}, last = Math.max(t.at || 0, ...tourStops().flatMap(s => s.entries.map(([, v]) => v.checkedAt || 0)));
-  return Date.now() - last > 4 * 36e5;
+  return Date.now() - tourLast() > 2 * 36e5;
 }
 function openStart(mode){
   startMode = mode || "new";
@@ -1212,7 +1222,7 @@ function runFlash(){
   setTimeout(() => { if (host.firstChild === f) host.innerHTML = ""; flashBusy = false; runFlash(); }, flashQ.length ? 1600 : 2250);
 }
 function renderList(){
-  swipeReset(); if (wantWatch) setTimeout(watchFromPush, 0);
+  swipeReset(); if (wantWatch) setTimeout(watchFromPush, 0); if (wantFinish) setTimeout(finishFromPush, 0);
   let shop = document.body.classList.contains("shop");
   const cur = curList(), nm = listName(cur);
   $("q").placeholder = cur === "boodschappen" ? "Voeg toe, bv. 2 paprika" : nm.length > 16 ? "Product toevoegen" : "Voeg toe aan " + nm;
@@ -1428,6 +1438,7 @@ function render(force){
   const root = rootOf(route); [...$("tabs").children].forEach((b, i) => b.classList.toggle("on", TABS[i][0] === root));
   renderSug();
   if (psheet) drawCard();
+  setTimeout(tourAuto, 0);
 }
 function setShop(on, quiet){
   if (on) setWatch(false, true);
@@ -1548,8 +1559,11 @@ const ACT = {
     toast(name + " overgeslagen", "Ongedaan maken", () => { DB.set("state", "tour", {stops:t.stops, asked:t.asked || []}); render(true); });
   },
   tnoskip:k => { closeModal(); DB.set("state", "tour", {asked:[...((S.state.tour || {}).asked || []), k]}); },
-  finish:finish, finishok:() => { closeModal(); finishNow(); }, modalclose:closeModal,
-  tourstop:() => { closeModal(); const t = {...S.state.tour}; DB.set("state", "tour", {active:false}); setShop(false); window.scrollTo(0, 0); toast("Winkelronde gestopt", "Ongedaan maken", () => { DB.set("state", "tour", {...t, active:true, at:Date.now()}); setShop(true); }); },
+  finish:finish, finishok:() => { applyPicked(); closeModal(); finishNow(); },
+  rpall:(k, t) => { const on = k === "1"; document.querySelectorAll(".rp input").forEach(i => i.checked = on); },
+  naloopbg:() => {},
+  naloopok:() => { const xs = [...document.querySelectorAll(".rp input:checked")].filter(i => i.dataset.rx).map(i => i.dataset.rk), n = applyPicked(); closeModal(); if (n) clearDone(); xs.forEach(k => DB.del("xitems", k)); DB.set("state", "naloop", {open:false}); toast(n ? nProd(n) + " alsnog als gekocht opgeslagen" : "Alles blijft op de lijst"); }, modalclose:closeModal,
+  tourstop:() => { if (applyPicked()) { closeModal(); return finishNow(); } closeModal(); const t = {...S.state.tour}; DB.set("state", "tour", {active:false}); setShop(false); window.scrollTo(0, 0); toast("Winkelronde gestopt", "Ongedaan maken", () => { DB.set("state", "tour", {...t, active:true, at:Date.now()}); setShop(true); }); },
   clear:clearDone,
   pick:k => pick(+k),
   dueadd:k => { const p = product(k); if (p) addItem(p.name); },
@@ -1603,7 +1617,7 @@ const ACT = {
     if (startMode !== "edit") { const full = startSel.filter(k => tourStops([k]).some(s => s.entries.some(([, v]) => !v.checked))); if (full.length) startSel = full; }
     const keep = (S.state.tour && (S.state.tour.route || S.state.tour.stops)) || [];
     notifyTour(startSel);
-    DB.set("state", "tour", only === true ? {stops:startSel.slice(), route:keep, single:true, active:true, by:me(), at:Date.now(), asked:[]} : {stops:startSel.slice(), route:startSel.slice(), single:false, active:true, by:me(), at:Date.now(), asked:[]});
+    DB.set("state", "tour", only === true ? {stops:startSel.slice(), route:keep, single:true, active:true, by:me(), mail:(typeof user !== "undefined" && user && user.email) || "", at:Date.now(), asked:[], herinnerd:false} : {stops:startSel.slice(), route:startSel.slice(), single:false, active:true, by:me(), mail:(typeof user !== "undefined" && user && user.email) || "", at:Date.now(), asked:[], herinnerd:false});
     closeModal(); watchSeen = null; setShop(true); window.scrollTo(0, 0); toast("Tik om af te vinken, veeg opzij voor meer opties");
   },
   share:() => {
@@ -1754,11 +1768,48 @@ function roundStats(){
   const l0 = curList(), l = isX(l0) ? l0 : "boodschappen", all = isX(l0) ? xOf(l0) : Object.entries(S.items);
   return {l, all, done:all.filter(([, v]) => v.checked), miss:all.filter(([, v]) => !v.checked && v.missing), rest:all.filter(([, v]) => !v.checked && !v.missing)};
 }
+// Keuzelijst voor producten die niet zijn afgevinkt: wat toch gekocht is, vink je hier aan; de rest blijft op de lijst.
+function restPicker(rest){
+  const many = rest.length > 1;
+  return "<div class='rpbox'><div class='rph'><span class='grow'><b>" + rest.length + "</b> nog niet afgevinkt</span>" + (many ? "<button class='btn text' data-a='rpall' data-k='1'>Alles gekocht</button><button class='btn text' data-a='rpall' data-k='0'>Niets</button>" : "") + "</div>" +
+    "<p class='hint' style='margin:2px 2px 8px'>Vink aan wat je toch hebt gekocht. De rest blijft op de lijst.</p><div class='rplist'>" +
+    rest.map(([k, v, ty]) => "<label class='rp'><input type='checkbox' data-rk='" + esc(k) + "' data-rx='" + (ty === "x" ? 1 : "") + "'><span class='grow'>" + esc(v.name) + "</span><small>" + esc(amount(v)) + "</small></label>").join("") + "</div></div>";
+}
+// Aangevinkte producten uit de keuzelijst alsnog als gekocht afvinken (telt ook mee voor Inzicht).
+function applyPicked(){
+  const picked = [...document.querySelectorAll(".rp input:checked")].map(i => [i.dataset.rk, !!i.dataset.rx]);
+  picked.forEach(([k, x]) => { const it = (x ? S.xitems : S.items)[k]; if (it && !it.checked) (x ? xtoggle : toggle)(k, true); });
+  return picked.length;
+}
+// Een ronde die 2 uur stilligt, rondt de app vanzelf af. Wat niet was afgevinkt, blijft op de lijst;
+// de winkelaar krijgt daarna eenmalig de vraag wat toch gekocht is.
+let autoDoneAt = 0;
+function tourAuto(){
+  const t = S.state.tour || {};
+  if (tourOn() && tourStale() && autoDoneAt !== t.at && !$("modalHost").firstChild) {
+    // De winkelaar zelf rondt af; een ander apparaat pas na 3 uur, zodat het niet dubbel gebeurt.
+    if (t.by === me() || Date.now() - tourLast() > 3 * 36e5) {
+      autoDoneAt = t.at;
+      const rest = roundStats().rest.map(([k, , ty]) => ty === "x" ? "x:" + k : k);
+      finishNow(true);
+      DB.set("state", "naloop", {by:t.by || "", at:Date.now(), keys:rest, open:rest.length > 0});
+      return;
+    }
+  }
+  const n = S.state.naloop;
+  if (n && n.open && n.by === me() && !$("modalHost").firstChild && !document.body.classList.contains("shop")) {
+    const rest = (n.keys || []).map(k => k.startsWith("x:") ? [k.slice(2), S.xitems[k.slice(2)], "x"] : [k, S.items[k], "s"]).filter(([, v]) => v && !v.checked);
+    if (!rest.length) { DB.set("state", "naloop", {open:false}); return; }
+    $("modalHost").innerHTML = "<div class='modal center' data-a='naloopbg'><div class='mcard' role='dialog' aria-label='Winkelronde afgerond'><h2>Winkelronde afgerond</h2><p class='mlead' style='margin:0 2px'>Je ronde van " + new Date(n.at).toLocaleDateString("nl-NL", {weekday:"long"}) + " lag 2 uur stil en is vanzelf afgerond.</p>" +
+      restPicker(rest) + "<div class='line' style='margin-top:18px'><button class='btn grow' data-a='naloopok'>Opslaan</button></div></div></div>";
+  }
+}
 function finish(){
   const r = roundStats();
   // Ook zonder afgevinkte producten een duidelijke afsluiting, anders blijft de ronde stilletjes openstaan.
   if (!r.done.length && !r.miss.length) {
     $("modalHost").innerHTML = "<div class='modal' data-a='modalbg'><div class='mcard' role='dialog' aria-label='Klaar met winkelen'><h2>Klaar met winkelen</h2><p class='mlead' style='margin:0 2px'>Je hebt nog niets afgevinkt. Stop je de ronde, dan blijft alles gewoon op de lijst staan.</p>" +
+      (r.rest.length ? restPicker(r.rest) : "") +
       "<div class='line' style='margin-top:18px'><button class='btn sec grow' data-a='modalclose'>Verder winkelen</button><button class='btn grow' data-a='tourstop'>Ronde stoppen</button></div></div></div>";
     return;
   }
@@ -1766,7 +1817,7 @@ function finish(){
   $("modalHost").innerHTML = "<div class='modal' data-a='modalbg'><div class='mcard' role='dialog' aria-label='Klaar met winkelen'><h2>Klaar met winkelen</h2>" +
     line(r.done.length, r.done.length === 1 ? "product gepakt" : "producten gepakt", r.l === "boodschappen" ? "naar Vorige lijsten" : r.l === "tour" ? "worden opgeruimd" : "van de lijst") +
     (r.miss.length ? line(r.miss.length, "niet gevonden", "blijven op de lijst") : "") +
-    (r.rest.length ? line(r.rest.length, "nog niet gepakt", "blijven op de lijst") : "") +
+    (r.rest.length ? restPicker(r.rest) : "") +
     "<div class='line' style='margin-top:18px'><button class='btn sec grow' data-a='modalclose'>Verder winkelen</button><button class='btn grow' data-a='finishok'>Afronden</button></div></div></div>";
 }
 // Productkaart: dezelfde inhoud als de productpagina, maar als kaart boven de lijst.
@@ -1896,6 +1947,13 @@ function pushHtml(){
 // Geopend via de melding: meteen meekijken zodra de gegevens er zijn.
 let wantWatch = /[?&]meekijken=1/.test(location.search);
 if (wantWatch) try { history.replaceState(null, "", location.pathname + location.hash); } catch {}
+// Geopend via "Ronde afronden" in een melding: meteen het afrondscherm.
+let wantFinish = /[?&]afronden=1/.test(location.search);
+if (wantFinish) try { history.replaceState(null, "", location.pathname + location.hash); } catch {}
+function finishFromPush(){
+  if (!wantFinish || !ready) return; wantFinish = false;
+  if (tourOn()) { if (route !== "lijst") go("lijst"); setTimeout(() => { setShop(true); finish(); }, 50); } else toast("De winkelronde is al afgerond");
+}
 function watchFromPush(){
   if (!wantWatch || !ready) return; wantWatch = false;
   const t = S.state.tour || {};
