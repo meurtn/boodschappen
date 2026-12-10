@@ -125,15 +125,19 @@ html,body{overflow-x:clip}
 .tbig{flex:none;width:58px;height:58px;border-radius:18px;font-size:32px;display:grid;place-items:center;background:var(--surface);box-shadow:0 4px 14px color-mix(in srgb,var(--tc) 30%,transparent);transition:transform .15s}.tbig:active{transform:scale(.94)}
 .tadd{display:flex;gap:8px;align-items:center;margin-bottom:14px}.tadd .field:focus{border-color:var(--tc);box-shadow:0 0 0 3px color-mix(in srgb,var(--tc) 20%,transparent)}
 .tadd .ib{flex:none;width:46px;height:46px;border-radius:12px;background:var(--tc);color:#fff}
-.trow{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}.trow:last-child{border-bottom:0}
-.tck{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--tc);display:grid;place-items:center;color:transparent;transition:background .2s,color .2s,transform .2s;margin-top:-1px}
-.tck svg{width:15px;height:15px;stroke-width:3}
+.trow{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 14px;border-bottom:1px solid var(--line)}.trow:last-child{border-bottom:0}
+.tck{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--tc);display:grid;place-items:center;color:transparent;transition:background .2s,color .2s,transform .2s;}
+.tck svg{width:13px;height:13px;stroke-width:3}
+.ttx::first-letter{text-transform:uppercase}
+:root[data-dens=b] body .trow{min-height:44px;padding:4px 14px}
+:root[data-dens=c] body .trow{min-height:40px;padding:3px 14px}:root[data-dens=c] body .tck{width:20px;height:20px}
+:root[data-dens=d] body .trow{min-height:36px;padding:2px 14px}:root[data-dens=d] body .tck{width:18px;height:18px}:root[data-dens=d] body .ttx{font-size:15px}
 .trow.done .tck,.trow.ticking .tck{background:var(--tc);color:#fff}.trow.ticking .tck{transform:scale(1.12)}
-.ttx{flex:1;text-align:left;font-size:16px;line-height:1.35;color:var(--text);overflow-wrap:anywhere;padding-top:1px}
+.ttx{flex:1;text-align:left;font-size:16px;line-height:1.3;color:var(--text);overflow-wrap:anywhere}
 .trow.done .ttx{color:var(--mute);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mute) 70%,transparent)}
 .trow.ticking .ttx{color:var(--mute);text-decoration:line-through;transition:color .2s}
 .trow.done{background:color-mix(in srgb,var(--tc) 3%,transparent)}
-.ch .tclear{margin-left:auto;padding:2px 6px;font-size:13px}
+.ch .tclear{margin-left:auto;padding:2px 6px;font-size:13px}.ch:has(.tclear) .n{margin-left:0}
 .tsethead{display:grid;place-items:center;margin:4px 0 6px}
 .tsw{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 4px}.tsw button{width:34px;height:34px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--surface),0 0 0 3px transparent;transition:box-shadow .15s}.tsw button.on{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--c)}
 .temo{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:6px}.temo button{aspect-ratio:1;border-radius:10px;font-size:21px;display:grid;place-items:center}.temo button.on{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc)}
@@ -772,7 +776,7 @@ function parse(t){
   return {name:t, qty:q, unit:u, explicit};
 }
 
-const APP_V = "68";
+const APP_V = "69";
 /* ---------- iconen ---------- */
 const IC = {
   list:"<path d='M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01'/>",
@@ -2518,7 +2522,7 @@ PAGES.todo = () => {
   const banner = "<div class='tban'><div class='grow'><div class='tbt'>" + (all.length ? (open.length ? open.length + " te doen" : "Alles gedaan") : "Nog leeg") + "</div>" +
     (all.length ? "<div class='tbar'><i style='width:" + pct + "%'></i></div><div class='tbs'>" + done.length + " van " + all.length + " gedaan</div>" : "<div class='tbs'>Zet hieronder wat er nog moet gebeuren</div>") + "</div>" +
     "<button class='tbig' data-a='tset' data-k='" + esc(id) + "' aria-label='Kleur en plaatje van deze lijst'>" + esc(l.emoji || "📝") + "</button></div>";
-  const add = "<form class='tadd' id='tqForm' onsubmit='return false'><input id='tq' class='field' placeholder='" + esc((l.name || "").length > 16 ? "Iets toevoegen" : "Toevoegen aan " + l.name) + "' autocomplete='off' enterkeyhint='done'><button type='button' class='ib' data-a='tadd' aria-label='Toevoegen'>" + ico("plus") + "</button></form>";
+  const add = "<form class='tadd' id='tqForm' onsubmit='return false'><input id='tq' class='field' autocapitalize='sentences' placeholder='" + esc((l.name || "").length > 16 ? "Iets toevoegen" : "Toevoegen aan " + l.name) + "' autocomplete='off' enterkeyhint='done'><button type='button' class='ib' data-a='tadd' aria-label='Toevoegen'>" + ico("plus") + "</button></form>";
   const html = "<div id='tlist' style='--tc:" + esc(l.color || TCOLORS[0]) + "'>" + banner + add +
     (open.length ? "<div class='group tgroup'>" + open.map(row).join("") + "</div>" : all.length ? "<p class='hint tdone'>Niets meer te doen op deze lijst.</p>" : "") +
     (done.length ? "<h3 class='ch'>Afgerond<span class='n'>" + done.length + "</span><button class='btn text tclear' data-a='tclear' data-k='" + esc(id) + "'>Wissen</button></h3><div class='group tgroup'>" + done.map(row).join("") + "</div>" : "") + "</div>";
@@ -2559,7 +2563,7 @@ const TODO_ACT = {
     toast(l.name + " verwijderd", "Ongedaan maken", () => { DB.set("todolists", k, l); its.forEach(([id, t]) => DB.set("todos", id, t)); render(true); });
   },
   tadd:() => {
-    const i = $("tq"), v = i && i.value.trim(); if (!v) return i && i.focus();
+    const i = $("tq"), v = cap1(i && i.value.trim()); if (!v) return i && i.focus();
     const k = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     i.value = ""; i.blur(); DB.set("todos", k, {list:curTodo(), text:v, done:false, at:Date.now(), by:me()}); flashKey = k; render(true);
     setTimeout(() => { const n = $("tq"); if (n) { n.value = ""; n.focus(); } }, 0);
@@ -2578,11 +2582,13 @@ const TODO_ACT = {
 Object.assign(ACT, TODO_ACT);
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "tq" && !e.isComposing) { e.preventDefault(); ACT.tadd(); } });
 document.addEventListener("submit", e => { if (e.target.id === "tqForm") { e.preventDefault(); ACT.tadd(); } });
+// Todo's altijd met een hoofdletter.
+const cap1 = v => v ? v.charAt(0).toLocaleUpperCase("nl") + v.slice(1) : v;
 // Naam en tekst direct bewaren, ook als een knop de focus niet laat wegvallen.
 function tdFlush(){
   const n = $("tdName"), x = $("tdText");
   if (n) { const v = n.value.trim(), l = S.todolists[n.dataset.k]; if (v && l && v !== l.name) DB.set("todolists", n.dataset.k, l.emojiAuto ? {name:v, emoji:guessEmoji(v)} : {name:v}); }
-  if (x) { const v = x.value.trim(), t = S.todos[x.dataset.k]; if (v && t && v !== t.text) DB.set("todos", x.dataset.k, {text:v}); }
+  if (x) { const v = cap1(x.value.trim()), t = S.todos[x.dataset.k]; if (v && t && v !== t.text) DB.set("todos", x.dataset.k, {text:v}); }
 }
 let tdTimer = 0;
 document.addEventListener("input", e => { if (e.target.id === "tdName" || e.target.id === "tdText") { clearTimeout(tdTimer); tdTimer = setTimeout(() => { tdFlush(); const n = $("tdName"), l = n && S.todolists[n.dataset.k]; const pv = document.querySelector(".tsethead"); if (pv && l) pv.innerHTML = todoIcon(l, 64); }, 400); } });
