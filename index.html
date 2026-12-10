@@ -116,6 +116,31 @@ html,body{overscroll-behavior-x:none}
 html,body{overflow-x:clip}
 #pgList{position:relative}
 .ghost{position:absolute;pointer-events:none}
+/* Todo */
+.tic{display:inline-grid;place-items:center;flex:none;border-radius:28%;background:linear-gradient(145deg,color-mix(in srgb,var(--tc) 22%,#fff),color-mix(in srgb,var(--tc) 42%,#fff));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tc) 35%,transparent);line-height:1}
+:root[data-theme=dark] .tic{background:linear-gradient(145deg,color-mix(in srgb,var(--tc) 45%,#1c232d),color-mix(in srgb,var(--tc) 25%,#1c232d))}
+.tban{display:flex;align-items:center;gap:14px;padding:16px 16px 16px 18px;margin:2px 0 12px;border-radius:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--tc) 20%,var(--surface)),color-mix(in srgb,var(--tc) 6%,var(--surface)));border:1px solid color-mix(in srgb,var(--tc) 25%,var(--line))}
+.tbt{font-size:18px;font-weight:600;color:var(--text)}.tbs{font-size:13px;color:var(--mute);margin-top:4px}
+.tbar{height:6px;border-radius:3px;background:color-mix(in srgb,var(--tc) 15%,transparent);margin-top:8px;overflow:hidden}.tbar i{display:block;height:100%;border-radius:3px;background:var(--tc);transition:width .4s var(--ease)}
+.tbig{flex:none;width:58px;height:58px;border-radius:18px;font-size:32px;display:grid;place-items:center;background:var(--surface);box-shadow:0 4px 14px color-mix(in srgb,var(--tc) 30%,transparent);transition:transform .15s}.tbig:active{transform:scale(.94)}
+.tadd{display:flex;gap:8px;align-items:center;margin-bottom:14px}.tadd .field:focus{border-color:var(--tc);box-shadow:0 0 0 3px color-mix(in srgb,var(--tc) 20%,transparent)}
+.tadd .ib{flex:none;width:46px;height:46px;border-radius:12px;background:var(--tc);color:#fff}
+.trow{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}.trow:last-child{border-bottom:0}
+.tck{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--tc);display:grid;place-items:center;color:transparent;transition:background .2s,color .2s,transform .2s;margin-top:-1px}
+.tck svg{width:15px;height:15px;stroke-width:3}
+.trow.done .tck,.trow.ticking .tck{background:var(--tc);color:#fff}.trow.ticking .tck{transform:scale(1.12)}
+.ttx{flex:1;text-align:left;font-size:16px;line-height:1.35;color:var(--text);overflow-wrap:anywhere;padding-top:1px}
+.trow.done .ttx{color:var(--mute);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mute) 70%,transparent)}
+.trow.ticking .ttx{color:var(--mute);text-decoration:line-through;transition:color .2s}
+.trow.done{background:color-mix(in srgb,var(--tc) 3%,transparent)}
+.ch .tclear{margin-left:auto;padding:2px 6px;font-size:13px}
+.tsethead{display:grid;place-items:center;margin:4px 0 6px}
+.tsw{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 4px}.tsw button{width:34px;height:34px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--surface),0 0 0 3px transparent;transition:box-shadow .15s}.tsw button.on{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--c)}
+.temo{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:6px}.temo button{aspect-ratio:1;border-radius:10px;font-size:21px;display:grid;place-items:center}.temo button.on{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc)}
+.lbl{display:block;font-size:13px;color:var(--mute);margin:14px 2px 6px}
+.field.ta{height:auto;padding:12px 14px;resize:vertical;font:inherit;line-height:1.4}
+.tmove{display:flex;flex-wrap:wrap;gap:8px}.tmove button{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;border:1px solid var(--line);font-size:14px}.tmove button.on{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 10%,transparent)}
+.popi .pc .tic{border-radius:26%}
 /* Logostrook bij vegen */
 .lstrip{position:absolute;height:0;pointer-events:none;opacity:0;transition:opacity .28s ease;z-index:3}
 .lstrip.on{opacity:1;transition:opacity .16s ease}
@@ -574,8 +599,8 @@ for (const [cat, list] of Object.entries(CATALOG_SRC)) for (const name of list.s
 
 /* ---------- toestand ---------- */
 const LIST = "boodschappen";
-const PATH = {items:"lists/" + LIST + "/items", products:"products", stores:"stores", templates:"templates", history:"history", xlists:"xlists", xitems:"xitems", cats:"cats", state:"state"};
-const S = {items:{}, products:{}, stores:{}, templates:{}, history:{}, xlists:{}, xitems:{}, cats:{}, state:{}};
+const PATH = {items:"lists/" + LIST + "/items", products:"products", stores:"stores", templates:"templates", history:"history", xlists:"xlists", xitems:"xitems", cats:"cats", state:"state", todolists:"todolists", todos:"todos"};
+const S = {items:{}, products:{}, stores:{}, templates:{}, history:{}, xlists:{}, xitems:{}, cats:{}, state:{}, todolists:{}, todos:{}};
 let DB = null, user = null, ready = false, sheet = null, flashKey = null, wake = null;
 const DAY = 864e5;
 
@@ -747,11 +772,12 @@ function parse(t){
   return {name:t, qty:q, unit:u, explicit};
 }
 
-const APP_V = "66";
+const APP_V = "67";
 /* ---------- iconen ---------- */
 const IC = {
   list:"<path d='M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01'/>",
   chart:"<path d='M4 20V11M10 20V5M16 20v-6M2.5 20h19'/>",
+  todo:"<rect x='3.5' y='3.5' width='17' height='17' rx='5'/><path d='m8 12.3 2.8 2.8L16.3 9.4'/>",
   home:"<path d='M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'/>",
   layers:"<path d='m12 3 9 5-9 5-9-5z'/><path d='m3 13 9 5 9-5'/>",
   more:"<circle cx='5' cy='12' r='1.3'/><circle cx='12' cy='12' r='1.3'/><circle cx='19' cy='12' r='1.3'/>",
@@ -780,8 +806,8 @@ function applyTheme(){
 try { mq.addEventListener("change", applyTheme); } catch {}
 
 /* ---------- navigatie ---------- */
-const TABS = [["lijst", "Lijst", "list"], ["inzicht", "Inzicht", "chart"], ["templates", "Templates", "layers"], ["meer", "Meer", "more"]];
-const PARENT = {schappen:"instellingen", schap:"schappen", ding:"lijst", lijsten:"lijst", winkels:"meer", "vorige-lijsten":"meer", instellingen:"meer", looproute:"lijsten", template:"templates", bezoek:"vorige-lijsten", product:"lijst"};
+const TABS = [["lijst", "Lijst", "list"], ["todo", "Todo", "todo"], ["templates", "Templates", "layers"], ["meer", "Meer", "more"]];
+const PARENT = {inzicht:"meer", schappen:"instellingen", schap:"schappen", ding:"lijst", lijsten:"lijst", winkels:"meer", "vorige-lijsten":"meer", instellingen:"meer", looproute:"lijsten", template:"templates", bezoek:"vorige-lijsten", product:"lijst"};
 const NEEDS = {schap:1, ding:1, looproute:1, template:1, bezoek:1, product:1};
 const PAGES = {}, args = {}, scrolls = {};
 let route = null, depth = 0, navDir = "", tick = {k:"", t:0};
@@ -799,7 +825,7 @@ function back(){
   if (depth > 0) { depth--; history.back(); } else setHash(PARENT[route] || "lijst", true);
 }
 function home(){ if (route !== "lijst") go("lijst"); }
-function boot(){ migrate(); route = null; onRoute(); pushCheck(); }
+function boot(){ migrate(); demoTodos(); route = null; onRoute(); pushCheck(); }
 function migrate(){
   if (S.state && S.state.mig && S.state.mig.v >= 2) return;
   Object.entries(S.items).forEach(([k, v]) => { const ps = S.products[k] && S.products[k].store; if (!v.store && ps && storeList().some(s => s.id === ps)) DB.set("items", k, {store:ps}); });
@@ -997,7 +1023,7 @@ function openMenu(btn, html){
 // Lijstmenu in het midden van het scherm, niet aan de knop vast.
 function openPop(){
   const btn = document.querySelector("#barIn [data-a=lists]"); if (!btn) return;
-  openMenu(btn, popHtml());
+  openMenu(btn, route === "todo" ? todoPopHtml() : popHtml());
   const p = $("popHost").firstChild; if (!p) return;
   p.classList.add("mid");
   p.style.right = "auto"; p.style.transformOrigin = "center";
@@ -1299,6 +1325,7 @@ PAGES.meer = () => {
   return {title:"Meer", html:
     "<div class='group'>" + navCell("lijsten", undefined, "Lijsten en winkels", esc(storeList().map(s => s.name).concat(Object.values(S.xlists).map(l => l.name)).join(", ")), "list") + navCell("vorige-lijsten", undefined, "Vorige lijsten", n ? n + " bewaard" : "Nog niets bewaard", "clock") + navCell("producten", undefined, "Producten", "Samenvoegen of vergeten", "tag") +
     "<button class='cell' data-a='share'>" + ico("share") + "<span class='grow'><span class='ct'>Lijst delen als tekst</span></span></button></div>" +
+    "<div class='group'>" + navCell("inzicht", undefined, "Inzicht", "Wat jullie kopen en wanneer", "chart") + "</div>" +
     "<div class='group'>" + navCell("instellingen", undefined, "Instellingen", "Weergave en account", "sliders") + "</div>"};
 };
 PAGES.winkels = () => PAGES.lijsten();
@@ -1833,13 +1860,12 @@ function switchList(k, dir){
 const STRIP = (() => {
   let el = null, keys = [], pos = 0, timer = 0, raf = 0, shown = false;
   const SP = 44;
-  const html = k => { const st = k.startsWith("s:") && storeList().find(s => "s:" + s.id === k), x = !k.startsWith("s:") && S.xlists[k];
-    return st ? logoHtml(st.name, st.logo, 40) : "<span class='lg lgnone' style='width:40px;height:40px'>" + ico(x ? "list" : "cart") + "</span>"; };
+  const html = k => NAV().icon(k);
   const build = () => {
-    const ls = allLists().map(l => l[0]);
-    if (el && ls.join() === keys.join() && el.isConnected) return;
+    const ls = NAV().keys;
+    if (el && ls.join() === keys.join() && el.dataset.r === route && el.isConnected) return;
     keys = ls; if (!el) { el = document.createElement("div"); el.className = "lstrip"; el.setAttribute("aria-hidden", "true"); }
-    el.innerHTML = keys.map(k => "<i>" + html(k) + "</i>").join("");
+    el.innerHTML = keys.map(k => "<i>" + html(k) + "</i>").join(""); el.dataset.r = route;
     $("top").appendChild(el);
   };
   const place = () => {
@@ -1876,7 +1902,7 @@ const STRIP = (() => {
 (() => {
   let on = false, lock = null, x0 = 0, y0 = 0, p0 = 0, tgt = null;
   const SCRUB = 30;
-  const ok = e => route === "lijst" && !document.body.classList.contains("shop") && !document.body.classList.contains("watch") && !$("modalHost").firstChild && !popOpen() && !psheet && e.target.closest("#barIn .grow");
+  const ok = e => navOk() && !$("modalHost").firstChild && !popOpen() && !psheet && e.target.closest("#barIn .grow");
   function move(e){
     if (!on) return;
     const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
@@ -1889,13 +1915,13 @@ const STRIP = (() => {
     swallowUntil = Date.now() + 350;
     const keys = STRIP.keys, n = Math.max(0, Math.min(keys.length - 1, Math.round(STRIP.pos)));
     STRIP.to(n, 220);
-    if (keys[n] && keys[n] !== curList()) switchList(keys[n]);
+    const N = NAV(); if (keys[n] && keys[n] !== N.cur) N.go(keys[n]);
     STRIP.hide(1200);
   }
   document.addEventListener("touchstart", e => {
     on = e.touches.length === 1 && !!ok(e); if (!on) return;
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; lock = null;
-    p0 = allLists().map(l => l[0]).indexOf(curList());
+    const N = NAV(); p0 = N.keys.indexOf(N.cur);
     tgt = e.target; tgt.addEventListener("touchmove", move, {passive:true}); tgt.addEventListener("touchend", end, {passive:true}); tgt.addEventListener("touchcancel", end, {passive:true});
   }, {passive:true});
 })();
@@ -1972,25 +1998,29 @@ document.addEventListener("visibilitychange", () => {
 });
 addEventListener("online", reconnect);
 let swipeReset = () => {};
+// Waar vegen en de logostrook mee werken: de boodschappenlijsten of de todo-lijsten.
+const NAV = () => route === "todo" ? {keys:todoLists().map(l => l.id), cur:curTodo(), get:() => pref.get("todo", ""), set:k => pref.set("todo", k), go:(k, d) => switchTodo(k, d), icon:k => todoIcon(S.todolists[k], 40), m:$("page"), sel:"#tlist *"}
+  : {keys:allLists().map(l => l[0]), cur:curList(), get:() => pref.get("list", ""), set:k => pref.set("list", k), go:(k, d) => switchList(k, d), icon:k => { const st = k.startsWith("s:") && storeList().find(s => "s:" + s.id === k), x = !k.startsWith("s:") && S.xlists[k]; return st ? logoHtml(st.name, st.logo, 40) : "<span class='lg lgnone' style='width:40px;height:40px'>" + ico(x ? "list" : "cart") + "</span>"; }, m:$("pgList"), sel:"#list *"};
+const navOk = () => (route === "lijst" || (route === "todo" && todoLists().length > 1)) && !document.body.classList.contains("shop") && !document.body.classList.contains("watch");
 // Vegen naar links of rechts in een gewone lijst: de volgende of vorige lijst schuift er als echte pagina naast mee,
 // en de titel bovenin (logo en naam) schuift ook mee. Niet tijdens winkelen of meekijken.
 // Alleen transform en opacity veranderen (GPU), bijgewerkt per frame, zodat het vloeiend blijft.
 (() => {
   let x0 = 0, y0 = 0, t0 = 0, lock = null, on = false, dx = 0, raf = 0, busy = false;
   let gh = null, ghSide = 0, ghKey = null, tg = null;
-  const m = () => $("pgList"), h1 = () => $("barIn").querySelector("h1");
-  const ok = e => !busy && route === "lijst" && !document.body.classList.contains("shop") && !document.body.classList.contains("watch") && !$("modalHost").firstChild && !popOpen() && !psheet &&
+  const m = () => NAV().m, h1 = () => $("barIn").querySelector("h1");
+  const ok = e => !busy && navOk() && !$("modalHost").firstChild && !popOpen() && !psheet &&
     !e.target.closest("input,select,textarea,.hscroll,#tabs,#top,#toastHost,#popHost,#modalHost") && !((c => c && c.scrollWidth > c.clientWidth + 2)(e.target.closest(".chips")));
-  const lists = () => { const ls = allLists().map(l => l[0]); return [ls, ls.indexOf(curList())]; };
+  const lists = () => { const N = NAV(); return [N.keys, N.keys.indexOf(N.cur)]; };
   // De buurlijst echt opbouwen (zelfde code als de gewone lijst) en als kopie naast de huidige zetten.
   const snap = k => {
-    const cur = pref.get("list", ""), y = scrollY;
-    pref.set("list", k); render(true);
+    const N = NAV(), cur = N.get(), y = scrollY;
+    N.set(k); render(true);
     const html = m().innerHTML, title = h1() ? h1().innerHTML : "", f = firstVis(m()), off = f ? f.getBoundingClientRect().top + scrollY : 0;
-    pref.set("list", cur); render(true); scrollTo(0, y);
+    N.set(cur); render(true); scrollTo(0, y);
     return [html, title, off];
   };
-  const firstVis = root => [...root.querySelectorAll("#list *")].find(el => el.offsetHeight > 0 && !el.closest(".ghost") === !root.classList.contains("ghost"));
+  const firstVis = root => [...root.querySelectorAll(NAV().sel)].find(el => el.offsetHeight > 0 && !el.closest(".ghost") === !root.classList.contains("ghost"));
   const clearGhost = () => { if (gh) gh.remove(); if (tg) tg.remove(); gh = tg = null; ghKey = null; ghSide = 0; };
   const ghost = (k, side) => {
     if (k === ghKey && side === ghSide) return;
@@ -2061,7 +2091,7 @@ let swipeReset = () => {};
     await anim(el, "translate3d(" + (s * W) + "px,0,0)", null, ms);
     clearGhost();
     el.style.transition = "none"; el.style.transform = "";
-    switchList(ls[n], s);
+    NAV().go(ls[n], s);
     void el.offsetWidth; el.style.transition = el.style.willChange = "";
     busy = false; STRIP.hide(1000);
   };
@@ -2078,13 +2108,14 @@ function drawCard(force){
   const c = document.querySelector(".mcard.sheet"); if (!c || !psheet) return;
   const P = PAGES[psheet](); if (!P.html) return closeCard();
   const ae = document.activeElement;
-  if (!force && ae && ae.tagName === "INPUT" && c.contains(ae)) { const h = c.querySelector(".shh h2"); if (h) h.textContent = P.title; return; }
+  if (!force && ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA") && c.contains(ae)) { const h = c.querySelector(".shh h2"); if (h) h.textContent = P.title; return; }
   const b = c.querySelector(".shb"), top = b ? b.scrollTop : 0;
   c.innerHTML = "<div class='shh'><h2>" + esc(P.title) + "</h2><button class='ib' data-a='sheetclose' aria-label='Sluiten'>" + ico("x") + "</button></div><div class='shb'>" + P.html + "</div>";
   c.querySelector(".shb").scrollTop = top;
 }
 function closeCard(fromPop){
   if (!psheet) return;
+  if (typeof tdFlush === "function") tdFlush();
   psheet = null; closeModal();
   if (!fromPop) try { history.back(); } catch {}
 }
@@ -2442,6 +2473,126 @@ function demoLogs(now, P){
       while (t < now - DAY) { const m = rnd() < .2 ? 2 : 1; log.push({t, q:q * m, u}); t += every * m * (.8 + rnd() * .45) * DAY; }
       P(n, {log, buys:log.slice(-6).map(e => e.t), n:log.length});
     });
+}
+
+/* ---------- Todo: lijstjes met dingen die we nog moeten doen ----------
+   Los van winkels en aantallen. Elke lijst heeft een eigen kleur en plaatje.
+   Firestore: "todolists" {name, color, emoji, emojiAuto, at} en "todos" {list, text, done, doneAt, at, by}. */
+const TCOLORS = ["#4f8ef7", "#f2994a", "#27ae60", "#eb5757", "#9b51e0", "#e2b714", "#2d9cdb", "#e86aa6", "#16a085", "#8d6e63"];
+const TEMOJI = ["📝", "✅", "🏠", "🛠️", "🌱", "🌷", "🎁", "🎄", "🎉", "🧹", "🧺", "📚", "💡", "✈️", "🐾", "🚗", "💼", "🍳", "🏃", "🎨", "🎵", "❤️", "⭐", "🛒"];
+// Een passend plaatje bij de naam, zolang je er zelf geen hebt gekozen.
+const TGUESS = [[/kerst|sint|piet/, "🎄"], [/cadeau|kado|gift|verlanglijst|wens/, "🎁"], [/tuin|plant|moestuin/, "🌱"], [/klus|repar|gereedschap|doe het zelf/, "🛠️"], [/huis|thuis|verhuis/, "🏠"],
+  [/vakantie|reis|trip|weekend weg/, "✈️"], [/school|boek|lees|studie/, "📚"], [/feest|verjaardag|party|bruiloft/, "🎉"], [/schoon|poets|opruim/, "🧹"], [/was|strijk/, "🧺"],
+  [/hond|kat|dier|huisdier/, "🐾"], [/auto|garage|apk/, "🚗"], [/werk|kantoor|zakelijk/, "💼"], [/kook|recept|eten|maaltijd/, "🍳"], [/sport|hardloop|fit/, "🏃"], [/idee/, "💡"], [/muziek|concert/, "🎵"], [/film|serie/, "⭐"]];
+const guessEmoji = n => { const s = String(n || "").toLowerCase(); const g = TGUESS.find(([r]) => r.test(s)); return g ? g[1] : "📝"; };
+const todoLists = () => Object.entries(S.todolists).map(([id, l]) => ({id, ...l})).sort((a, b) => (a.at || 0) - (b.at || 0));
+const curTodo = () => { const c = pref.get("todo", ""); return S.todolists[c] ? c : (todoLists()[0] || {}).id || ""; };
+const todoItems = id => Object.entries(S.todos).filter(([, t]) => t.list === id);
+const todoIcon = (l, s) => "<span class='tic' style='--tc:" + esc((l && l.color) || TCOLORS[0]) + ";width:" + s + "px;height:" + s + "px;font-size:" + Math.round(s * .55) + "px'>" + esc((l && l.emoji) || "📝") + "</span>";
+function newTodoList(name){
+  const used = new Set(Object.values(S.todolists).map(l => l.color)), color = TCOLORS.find(c => !used.has(c)) || TCOLORS[Object.keys(S.todolists).length % TCOLORS.length];
+  const id = "t" + Date.now().toString(36);
+  DB.set("todolists", id, {name, color, emoji:guessEmoji(name), emojiAuto:true, at:Date.now()});
+  return id;
+}
+function switchTodo(k, dir){
+  closePop(); if (k === curTodo()) return;
+  pref.set("todo", k); render(true); window.scrollTo(0, 0);
+  if (dir) return;
+  const m = $("page"); m.classList.remove("swap"); void m.offsetWidth; m.classList.add("swap");
+}
+PAGES.todo = () => {
+  swipeReset();
+  if (!todoLists().length) {
+    // Eerste keer: alvast een lijst klaarzetten.
+    if (ready && !pref.get("todoInit", "")) { pref.set("todoInit", "1"); newTodoList("Todo"); }
+    return {title:"Todo", html:"<div class='empty'><p><b>Nog geen todo-lijsten</b>Maak er een via de knop rechtsboven.</p></div>", act:"<button class='ibb' data-a='tnew' aria-label='Nieuwe lijst'>" + ico("plus") + "</button>"};
+  }
+  const id = curTodo(), l = S.todolists[id], all = todoItems(id);
+  const open = all.filter(([, t]) => !t.done).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
+  const done = all.filter(([, t]) => t.done).sort((a, b) => (b[1].doneAt || 0) - (a[1].doneAt || 0));
+  const pct = all.length ? Math.round(done.length / all.length * 100) : 0;
+  const row = ([k, t]) => "<div class='trow" + (t.done ? " done" : "") + (flashKey === k ? " rin" : "") + "' data-row='" + esc(k) + "'>" +
+    "<button class='tck' data-a='ttog' data-k='" + esc(k) + "' role='checkbox' aria-checked='" + !!t.done + "' aria-label='" + esc(t.text) + (t.done ? " is gedaan" : " afvinken") + "'>" + ico("check") + "</button>" +
+    "<button class='ttx' data-a='tedit' data-k='" + esc(k) + "'>" + esc(t.text) + "</button></div>";
+  const banner = "<div class='tban'><div class='grow'><div class='tbt'>" + (all.length ? (open.length ? open.length + " te doen" : "Alles gedaan") : "Nog leeg") + "</div>" +
+    (all.length ? "<div class='tbar'><i style='width:" + pct + "%'></i></div><div class='tbs'>" + done.length + " van " + all.length + " gedaan</div>" : "<div class='tbs'>Zet hieronder wat er nog moet gebeuren</div>") + "</div>" +
+    "<button class='tbig' data-a='tset' data-k='" + esc(id) + "' aria-label='Kleur en plaatje van deze lijst'>" + esc(l.emoji || "📝") + "</button></div>";
+  const add = "<form class='tadd' data-a='tadd' onsubmit='return false'><input id='tq' class='field' placeholder='" + esc((l.name || "").length > 16 ? "Iets toevoegen" : "Toevoegen aan " + l.name) + "' autocomplete='off' enterkeyhint='done'><button class='ib' data-a='tadd' aria-label='Toevoegen'>" + ico("plus") + "</button></form>";
+  const html = "<div id='tlist' style='--tc:" + esc(l.color || TCOLORS[0]) + "'>" + banner + add +
+    (open.length ? "<div class='group tgroup'>" + open.map(row).join("") + "</div>" : all.length ? "<p class='hint tdone'>Niets meer te doen op deze lijst.</p>" : "") +
+    (done.length ? "<h3 class='ch'>Afgerond<span class='n'>" + done.length + "</span><button class='btn text tclear' data-a='tclear' data-k='" + esc(id) + "'>Wissen</button></h3><div class='group tgroup'>" + done.map(row).join("") + "</div>" : "") + "</div>";
+  return {title:l.name, titleHtml:"<span class='ttl'>" + todoIcon(l, 26) + "<span class='tn'>" + esc(l.name) + "</span></span>", html,
+    act:"<button class='ibb' data-a='lists' aria-label='Todo-lijsten' aria-haspopup='menu' aria-expanded='false'>" + ico("list") + "</button>"};
+};
+function todoPopHtml(){
+  const cur = curTodo();
+  return "<div class='pop' role='menu'>" + todoLists().map(l => { const n = todoItems(l.id).filter(([, t]) => !t.done).length;
+    return "<button class='popi" + (l.id === cur ? " on" : "") + "' data-a='settodo' data-k='" + esc(l.id) + "' role='menuitemradio' aria-checked='" + (l.id === cur) + "'><span class='pc'>" + todoIcon(l, 28) + "</span><span class='grow'>" + esc(l.name) + "</span><span class='n'>" + (n || "") + "</span></button>"; }).join("") +
+    "<div class='popsep'></div><button class='popi' data-a='tnew'><span class='pc'>" + ico("plus") + "</span><span class='grow'>Nieuwe lijst</span></button></div>";
+}
+// Kaart: kleur, plaatje en naam van een todo-lijst.
+PAGES.todoset = () => {
+  const id = args.todoset, l = S.todolists[id]; if (!l) return {title:"", html:""};
+  return {title:"Lijst aanpassen", html:"<div class='tsethead' style='--tc:" + esc(l.color) + "'>" + todoIcon(l, 64) + "</div>" +
+    "<label class='lbl'>Naam</label><input id='tdName' class='field' data-k='" + esc(id) + "' value='" + esc(l.name) + "' autocomplete='off'>" +
+    "<label class='lbl'>Kleur</label><div class='tsw'>" + TCOLORS.map(c => "<button class='" + (c === l.color ? "on" : "") + "' style='--c:" + c + "' data-a='tcolor' data-k='" + c + "' aria-label='Kleur " + c + "'></button>").join("") + "</div>" +
+    "<label class='lbl'>Plaatje</label><div class='temo'>" + TEMOJI.map(e => "<button class='" + (e === l.emoji ? "on" : "") + "' data-a='temoji' data-k='" + e + "'>" + e + "</button>").join("") + "</div>" +
+    "<button class='btn text danger wide' data-a='tdellist' data-k='" + esc(id) + "' style='margin-top:14px'>Lijst verwijderen</button>"};
+};
+// Kaart: een taak aanpassen, verplaatsen of verwijderen.
+PAGES.todoedit = () => {
+  const k = args.todoedit, t = S.todos[k]; if (!t) return {title:"", html:""};
+  return {title:"Taak", html:"<textarea id='tdText' class='field ta' data-k='" + esc(k) + "' rows='3'>" + esc(t.text) + "</textarea>" +
+    "<label class='lbl'>Op lijst</label><div class='tmove'>" + todoLists().map(l => "<button class='" + (l.id === t.list ? "on" : "") + "' style='--tc:" + esc(l.color) + "' data-a='tmove' data-k='" + esc(l.id) + "'>" + todoIcon(l, 22) + esc(l.name) + "</button>").join("") + "</div>" +
+    "<div class='line' style='margin-top:16px'><button class='btn sec grow' data-a='ttog' data-k='" + esc(k) + "'>" + (t.done ? "Weer open zetten" : "Gedaan") + "</button><button class='btn text danger' data-a='tdel' data-k='" + esc(k) + "'>Verwijderen</button></div>"};
+};
+const TODO_ACT = {
+  settodo:k => switchTodo(k),
+  tnew:() => { closePop(); const id = newTodoList("Nieuwe lijst"); pref.set("todo", id); render(true); setTimeout(() => { openCard("todoset", id); setTimeout(() => { const i = $("tdName"); if (i) { i.focus(); i.select(); } }, 80); }, 30); },
+  tset:k => openCard("todoset", k),
+  tcolor:k => { tdFlush(); DB.set("todolists", args.todoset, {color:k}); render(true); },
+  temoji:k => { tdFlush(); DB.set("todolists", args.todoset, {emoji:k, emojiAuto:false}); render(true); },
+  tdellist:k => {
+    const l = S.todolists[k], its = todoItems(k); if (!l) return;
+    closeCard(); DB.del("todolists", k); its.forEach(([id]) => DB.del("todos", id)); render(true);
+    toast(l.name + " verwijderd", "Ongedaan maken", () => { DB.set("todolists", k, l); its.forEach(([id, t]) => DB.set("todos", id, t)); render(true); });
+  },
+  tadd:() => {
+    const i = $("tq"), v = i && i.value.trim(); if (!v) return i && i.focus();
+    const k = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    DB.set("todos", k, {list:curTodo(), text:v, done:false, at:Date.now(), by:me()}); i.value = ""; flashKey = k; render(true); i.focus();
+  },
+  ttog:k => {
+    const t = S.todos[k]; if (!t) return;
+    const r = document.querySelector(".trow[data-row='" + CSS.escape(k) + "']");
+    const go = () => { DB.set("todos", k, {done:!t.done, doneAt:t.done ? 0 : Date.now(), doneBy:t.done ? "" : me()}); render(true); };
+    if (r && !t.done) { r.classList.add("ticking"); setTimeout(go, 260); } else go();
+  },
+  tedit:k => openCard("todoedit", k),
+  tmove:k => { tdFlush(); const id = args.todoedit; DB.set("todos", id, {list:k}); render(true); toast("Verplaatst naar " + ((S.todolists[k] || {}).name || "lijst")); },
+  tdel:k => { const t = S.todos[k]; if (!t) return; closeCard(); DB.del("todos", k); render(true); toast("Taak verwijderd", "Ongedaan maken", () => { DB.set("todos", k, t); render(true); }); },
+  tclear:k => { const ds = todoItems(k).filter(([, t]) => t.done); ds.forEach(([id]) => DB.del("todos", id)); render(true); toast(ds.length + (ds.length === 1 ? " afgeronde taak" : " afgeronde taken") + " gewist", "Ongedaan maken", () => { ds.forEach(([id, t]) => DB.set("todos", id, t)); render(true); }); }
+};
+Object.assign(ACT, TODO_ACT);
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "tq") { e.preventDefault(); ACT.tadd(); } });
+// Naam en tekst direct bewaren, ook als een knop de focus niet laat wegvallen.
+function tdFlush(){
+  const n = $("tdName"), x = $("tdText");
+  if (n) { const v = n.value.trim(), l = S.todolists[n.dataset.k]; if (v && l && v !== l.name) DB.set("todolists", n.dataset.k, l.emojiAuto ? {name:v, emoji:guessEmoji(v)} : {name:v}); }
+  if (x) { const v = x.value.trim(), t = S.todos[x.dataset.k]; if (v && t && v !== t.text) DB.set("todos", x.dataset.k, {text:v}); }
+}
+let tdTimer = 0;
+document.addEventListener("input", e => { if (e.target.id === "tdName" || e.target.id === "tdText") { clearTimeout(tdTimer); tdTimer = setTimeout(() => { tdFlush(); const n = $("tdName"), l = n && S.todolists[n.dataset.k]; const pv = document.querySelector(".tsethead"); if (pv && l) pv.innerHTML = todoIcon(l, 64); }, 400); } });
+document.addEventListener("change", e => { if (e.target.id === "tdName" || e.target.id === "tdText") { clearTimeout(tdTimer); tdTimer = setTimeout(() => { tdFlush(); render(); }, 350); } });
+// Demo: twee voorbeeldlijsten.
+function demoTodos(){
+  if (DB !== Local || Object.keys(S.todolists).length || pref.get("todoInit", "")) return;
+  pref.set("todoInit", "1");
+  const now = Date.now(), L = (id, name, color, emoji, items, t) => { DB.set("todolists", id, {name, color, emoji, emojiAuto:false, at:now - t}); items.forEach(([x, d], i) => DB.set("todos", id + i, {list:id, text:x, done:!!d, doneAt:d ? now - i * 6e4 : 0, at:now - (items.length - i) * 6e4, by:"Demo"})); };
+  L("tklus", "Klusjes", "#f2994a", "🛠️", [["Lamp in de gang vervangen"], ["Dakgoot schoonmaken"], ["Fietsband plakken", 1], ["Schilderij ophangen"]], 3e5);
+  L("tkerst", "Kerstcadeaus", "#eb5757", "🎁", [["Iets leuks voor oma"], ["Boek voor Sanne"], ["Puzzel voor de kinderen", 1]], 2e5);
+  L("ttuin", "Tuin", "#27ae60", "🌱", [["Bollen planten"], ["Heg snoeien"]], 1e5);
 }
 
 /* ---------- start ---------- */
