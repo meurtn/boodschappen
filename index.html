@@ -772,7 +772,7 @@ function parse(t){
   return {name:t, qty:q, unit:u, explicit};
 }
 
-const APP_V = "67";
+const APP_V = "68";
 /* ---------- iconen ---------- */
 const IC = {
   list:"<path d='M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01'/>",
@@ -2518,7 +2518,7 @@ PAGES.todo = () => {
   const banner = "<div class='tban'><div class='grow'><div class='tbt'>" + (all.length ? (open.length ? open.length + " te doen" : "Alles gedaan") : "Nog leeg") + "</div>" +
     (all.length ? "<div class='tbar'><i style='width:" + pct + "%'></i></div><div class='tbs'>" + done.length + " van " + all.length + " gedaan</div>" : "<div class='tbs'>Zet hieronder wat er nog moet gebeuren</div>") + "</div>" +
     "<button class='tbig' data-a='tset' data-k='" + esc(id) + "' aria-label='Kleur en plaatje van deze lijst'>" + esc(l.emoji || "📝") + "</button></div>";
-  const add = "<form class='tadd' data-a='tadd' onsubmit='return false'><input id='tq' class='field' placeholder='" + esc((l.name || "").length > 16 ? "Iets toevoegen" : "Toevoegen aan " + l.name) + "' autocomplete='off' enterkeyhint='done'><button class='ib' data-a='tadd' aria-label='Toevoegen'>" + ico("plus") + "</button></form>";
+  const add = "<form class='tadd' id='tqForm' onsubmit='return false'><input id='tq' class='field' placeholder='" + esc((l.name || "").length > 16 ? "Iets toevoegen" : "Toevoegen aan " + l.name) + "' autocomplete='off' enterkeyhint='done'><button type='button' class='ib' data-a='tadd' aria-label='Toevoegen'>" + ico("plus") + "</button></form>";
   const html = "<div id='tlist' style='--tc:" + esc(l.color || TCOLORS[0]) + "'>" + banner + add +
     (open.length ? "<div class='group tgroup'>" + open.map(row).join("") + "</div>" : all.length ? "<p class='hint tdone'>Niets meer te doen op deze lijst.</p>" : "") +
     (done.length ? "<h3 class='ch'>Afgerond<span class='n'>" + done.length + "</span><button class='btn text tclear' data-a='tclear' data-k='" + esc(id) + "'>Wissen</button></h3><div class='group tgroup'>" + done.map(row).join("") + "</div>" : "") + "</div>";
@@ -2561,7 +2561,8 @@ const TODO_ACT = {
   tadd:() => {
     const i = $("tq"), v = i && i.value.trim(); if (!v) return i && i.focus();
     const k = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-    DB.set("todos", k, {list:curTodo(), text:v, done:false, at:Date.now(), by:me()}); i.value = ""; flashKey = k; render(true); i.focus();
+    i.value = ""; i.blur(); DB.set("todos", k, {list:curTodo(), text:v, done:false, at:Date.now(), by:me()}); flashKey = k; render(true);
+    setTimeout(() => { const n = $("tq"); if (n) { n.value = ""; n.focus(); } }, 0);
   },
   ttog:k => {
     const t = S.todos[k]; if (!t) return;
@@ -2575,7 +2576,8 @@ const TODO_ACT = {
   tclear:k => { const ds = todoItems(k).filter(([, t]) => t.done); ds.forEach(([id]) => DB.del("todos", id)); render(true); toast(ds.length + (ds.length === 1 ? " afgeronde taak" : " afgeronde taken") + " gewist", "Ongedaan maken", () => { ds.forEach(([id, t]) => DB.set("todos", id, t)); render(true); }); }
 };
 Object.assign(ACT, TODO_ACT);
-document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "tq") { e.preventDefault(); ACT.tadd(); } });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "tq" && !e.isComposing) { e.preventDefault(); ACT.tadd(); } });
+document.addEventListener("submit", e => { if (e.target.id === "tqForm") { e.preventDefault(); ACT.tadd(); } });
 // Naam en tekst direct bewaren, ook als een knop de focus niet laat wegvallen.
 function tdFlush(){
   const n = $("tdName"), x = $("tdText");
