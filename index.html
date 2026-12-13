@@ -779,7 +779,7 @@ function parse(t){
   return {name:t, qty:q, unit:u, explicit};
 }
 
-const APP_V = "70";
+const APP_V = "71";
 /* ---------- iconen ---------- */
 const IC = {
   list:"<path d='M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01'/>",
@@ -1446,6 +1446,7 @@ function leaveRow(row, k, checking, fn){
     setTimeout(() => { leaving.delete(k); (fn || toggle)(k, true); release(); }, 300);
   }, checking ? 200 : 60);
 }
+let lastPageKey = "";
 function render(force){
   if (!ready || !route || dragLock) return;
   rebuildCats();
@@ -1460,7 +1461,10 @@ function render(force){
     const typing = ae && /INPUT|SELECT/.test(ae.tagName) && $("page").contains(ae);
     if (force || !typing) {
       // Half getypte tekst in toevoegvelden blijft staan als de pagina opnieuw getekend wordt.
-      const keep = [...$("page").querySelectorAll("input.field")].filter(i => i.id && i.value).map(i => [i.id, i.value]), foc = typing && ae.id;
+      // Alleen op dezelfde pagina (en bij Todo dezelfde lijst): na vegen naar een andere lijst geen focus en geen toetsenbord.
+      const pkey = route + "|" + (route === "todo" ? curTodo() : JSON.stringify(args[route] || "")), same = pkey === lastPageKey; lastPageKey = pkey;
+      const keep = same ? [...$("page").querySelectorAll("input.field")].filter(i => i.id && i.value).map(i => [i.id, i.value]) : [], foc = same && typing && ae.id;
+      if (!same && typing) ae.blur();
       $("page").innerHTML = P.html;
       keep.forEach(([id, v]) => { if ($(id)) $(id).value = v; });
       if (foc && $(foc) && $(foc).classList.contains("field")) $(foc).focus();
