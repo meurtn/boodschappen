@@ -1,6 +1,6 @@
 // Service worker: app start ook zonder bereik (bv. in de supermarkt).
 const CACHE = "lijstjes-v2"; // zelfde naam: de bestaande opslag blijft bewaard
-const SHELL = ["./", "index.html", "firebase-config.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png"];
+const SHELL = ["./", "index.html", "firebase-config.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png", "badge.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -40,7 +40,7 @@ self.addEventListener("push", e => {
   let m = {}; try { m = e.data ? e.data.json() : {}; } catch { m = {tekst:e.data ? e.data.text() : ""}; }
   e.waitUntil(self.registration.showNotification(String(m.titel || "Lijstjes").slice(0, 120), {
     body:String(m.tekst || "").slice(0, 240), tag:m.tag || "lijstjes", renotify:true,
-    icon:"icon-192.png", badge:"icon-192.png",
+    icon:"icon-192.png", badge:"badge.png", // badge: wit silhouet op transparant, Android kleurt het zelf in de statusbalk
     // Knoppen onder de melding, bv. {actie:"afronden", titel:"Ronde afronden", url:"./?afronden=1"} (voor de herinnering na 30 minuten).
     actions:(Array.isArray(m.acties) ? m.acties : []).slice(0, 2).map(a => ({action:String(a.actie), title:String(a.titel)})),
     data:{url:m.url || "./", acties:Object.fromEntries((Array.isArray(m.acties) ? m.acties : []).map(a => [String(a.actie), String(a.url || "./")]))}
