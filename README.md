@@ -52,7 +52,7 @@ Per apparaat (niet gedeeld) worden alleen het thema, de compactheid en de laatst
 
 ## Hosting en pushmeldingen (Cloudflare Worker)
 
-De app draait als Cloudflare Worker, gekoppeld aan deze repository: elke push naar `main` zet hem live. Firebase blijft voor de gegevens (Firestore) en de Google-login.
+De app draait als Cloudflare Worker op https://boodschappen.mrodenhuis.workers.dev/, gekoppeld aan deze repository: elke push naar `main` zet hem live. Firebase blijft voor de gegevens (Firestore) en de Google-login.
 
 - `wrangler.jsonc`: instellingen van de Worker. De bestanden van de app worden rechtstreeks geserveerd; alleen `/api/*` gaat langs `worker.js`.
 - `worker.js`: stuurt `/api/push` door naar `functions/api/push.js`, die de meldingen versleutelt en verstuurt.
