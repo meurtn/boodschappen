@@ -102,7 +102,8 @@ function todoBericht(wie, items){
 }
 
 export async function onRequestPost({request, env}){
-  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return json({fout:"pushsleutels ontbreken bij Cloudflare"}, 503);
+  const mist = ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"].filter(k => !env[k] || !String(env[k]).trim());
+  if (mist.length) return json({fout:mist.join(" en ") + " ontbreekt bij Cloudflare"}, 503);
   const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   const t = token && tokenInhoud(token); if (!t || !t.aud) return json({fout:"niet ingelogd"}, 401);
   let body = {}; try { body = await request.json(); } catch {}
