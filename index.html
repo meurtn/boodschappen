@@ -457,6 +457,20 @@ body.watch .add,body.watch .sug,body.watch .note{display:none}
 /* winkelmodus */
 body.shop .add,body.shop .sug,body.shop .step,body.shop .tabs,body.shop .note{display:none}
 body.shop{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.shopfab{display:none}
+body.shop:not(.watch):not(.shopadd) .shopfab{display:grid;place-items:center;position:fixed;right:18px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:40;width:56px;height:56px;border-radius:18px;background:var(--acc);color:var(--acc-ink);box-shadow:0 8px 22px rgba(30,80,170,.35),0 2px 6px rgba(0,0,0,.15);animation:fabIn .32s cubic-bezier(.34,1.56,.64,1) both;transition:transform .15s}
+.shopfab:active{transform:scale(.92)}.shopfab svg{width:26px;height:26px}
+body.shop:has(#toastHost .toast:not(.out)) .shopfab{bottom:calc(92px + env(safe-area-inset-bottom))}.shopfab{transition:transform .15s,bottom .25s var(--ease)}
+@keyframes fabIn{from{opacity:0;transform:scale(.5) translateY(12px)}to{opacity:1;transform:none}}
+.shopaddto{display:none}
+body.shop.shopadd .add{display:flex;animation:drop .2s var(--ease)}
+body.shop.shopadd .sug:not([hidden]){display:block}
+body.shop.shopadd .shopaddto{display:flex;align-items:center;gap:8px;margin:-2px 0 10px;animation:drop .2s var(--ease)}
+.satl{font-size:13px;color:var(--mute);flex:none}
+.sachips{display:flex;gap:6px;overflow-x:auto;flex:1;scrollbar-width:none}.sachips::-webkit-scrollbar{display:none}
+.sachip{flex:none;padding:6px 12px;border-radius:999px;font-size:14px;background:var(--surface);border:1px solid var(--line);color:var(--text);transition:background .15s,color .15s,border-color .15s}
+.sachip.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.sadone{flex:none;padding:6px 8px}
 body.shop .toast{bottom:calc(20px + env(safe-area-inset-bottom))}
 body.shop .row{min-height:60px}
 body.shop .nm{font-size:17px}
@@ -531,11 +545,13 @@ body.shop.toasting{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
       <input id="q" type="text" enterkeyhint="done" autocapitalize="sentences" placeholder="Voeg toe, bv. 2 paprika" aria-label="Product toevoegen">
       <button type="submit" class="addb" id="addBtn" aria-label="Toevoegen"></button>
     </form>
+    <div class="shopaddto" id="shopAddTo"></div>
     <div class="sug" id="sug" hidden></div>
     <div class="prog" id="progWrap" hidden><i id="prog"></i></div>
   </div>
 </div></header>
 
+<button class="shopfab" id="shopFab" data-a="shopadd" aria-label="Iets toevoegen tijdens het winkelen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 <main class="wrap" id="main">
   <div class="offline" id="off" hidden>Offline. Wijzigingen worden later gesynchroniseerd.</div>
   <section id="pgList" hidden>
@@ -829,7 +845,7 @@ function parse(t){
   return {name:t, qty:q, unit:u, explicit};
 }
 
-const APP_V = "77";
+const APP_V = "78";
 /* ---------- iconen ---------- */
 const IC = {
   list:"<path d='M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01'/>",
@@ -934,7 +950,7 @@ function renderSug(){
   if (route !== "lijst" || document.activeElement !== inp) { box.hidden = true; return; }
   const arg = parse(inp.value), name = arg.name, k = keyOf(name);
   sugArg = arg; sugRows = []; enterIdx = -1;
-  const xl = curList();
+  const xl = shopAdd || curList();
   if (isX(xl)) {
     const known = Object.entries((S.xlists[xl] && S.xlists[xl].known) || {}), on = key => { const it = S.xitems[xl + "|" + key]; return it && !it.checked ? it : null; };
     if (!k) {
@@ -975,7 +991,7 @@ function renderSug(){
 }
 function pick(i){
   const r = sugRows[i]; if (!r) return;
-  const c = curList();
+  const c = shopAdd || curList();
   if (isX(c)) xadd(r.name, sugArg);
   else {
     const st = c === "boodschappen" ? "" : c.slice(2);
@@ -984,6 +1000,30 @@ function pick(i){
     if (st) { const k = keyOf(r.name), p = product(k); DB.set("products", k, {name:(p && p.name) || cap(r.name), cat:(p && p.cat) || r.cat || guessCat(r.name), store:st}); }
   }
   const inp = $("q"); inp.value = ""; inp.focus(); renderSug();
+  if (shopAdd) { const st = tourStops().find(x => x.key === shopAdd); toast("Toegevoegd aan " + (st ? st.name : "de lijst")); }
+}
+/* ---------- Tijdens het winkelen iets toevoegen ----------
+   Een plusknop rechtsonder opent het invoerveld bovenin, met de winkels van de ronde om te kiezen waar het bij hoort.
+   Standaard de winkel waar je nu bent. De ronde loopt gewoon door. */
+let shopAdd = null;
+function shopAddOpen(){
+  const stops = tourStops(); if (!stops.length) return;
+  const cs = curStop(stops); shopAdd = (cs || stops[0]).key;
+  document.body.classList.add("shopadd"); drawShopAddTo();
+  const q = $("q"); q.value = ""; q.focus(); renderSug();
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+function shopAddClose(){
+  if (!shopAdd) return;
+  shopAdd = null; document.body.classList.remove("shopadd");
+  const q = $("q"); q.value = ""; q.blur(); renderSug(); render();
+}
+function drawShopAddTo(){
+  const box = $("shopAddTo"); if (!box) return;
+  const stops = tourStops(), cur = stops.find(x => x.key === shopAdd);
+  box.innerHTML = "<span class='satl'>Bij</span><div class='sachips'>" + stops.map(st => "<button type='button' class='sachip" + (st.key === shopAdd ? " on" : "") + "' data-a='shopaddto' data-k='" + esc(st.key) + "'>" + esc(st.name) + "</button>").join("") + "</div>" +
+    "<button type='button' class='btn text sadone' data-a='shopaddclose'>Klaar</button>";
+  $("q").placeholder = cur ? "Toevoegen bij " + cur.name : "Product toevoegen";
 }
 
 /* ---------- de lijst ---------- */
@@ -1128,7 +1168,7 @@ function curStop(stops){
 // Tijdens het winkelen: vragen of je een winkel overslaat, en vanzelf afronden als alles gedaan is.
 let tourAsked = new Set(), tourFinAsked = 0, tourHandled = -1;
 function tourCheck(){
-  if (!document.body.classList.contains("shop") || !tourOn() || $("modalHost").firstChild) return;
+  if (!document.body.classList.contains("shop") || !tourOn() || $("modalHost").firstChild || shopAdd) return;
   const t = S.state.tour, stops = tourStops(), handled = ([, v]) => v.checked || v.missing;
   // Al iets gepakt in een latere winkel, terwijl een eerdere nog onaangeroerd is? Dan vragen of die vandaag vervalt.
   const last = stops.map((s, i) => s.entries.some(e => e[1].checked) ? i : -1).reduce((a, b) => Math.max(a, b), -1);
@@ -1312,6 +1352,7 @@ function renderList(){
   let shop = document.body.classList.contains("shop");
   const cur = curList(), nm = listName(cur);
   $("q").placeholder = cur === "boodschappen" ? "Voeg toe, bv. 2 paprika" : nm.length > 16 ? "Product toevoegen" : "Voeg toe aan " + nm;
+  if (shopAdd) drawShopAddTo();
   $("demo").style.display = cur === "boodschappen" ? "" : "none";
   if (document.body.classList.contains("watch")) return renderWatch(cur);
   if (shop) { if (tourOn()) return renderTour(); setShop(false, true); shop = false; }
@@ -1533,6 +1574,7 @@ function render(force){
 }
 function setShop(on, quiet){
   if (on) setWatch(false, true);
+  if (!on && shopAdd) { shopAdd = null; document.body.classList.remove("shopadd"); }
   if (document.body.classList.contains("shop") === on) return;
   document.body.classList.toggle("shop", on);
   try { if (on && navigator.wakeLock) navigator.wakeLock.request("screen").then(l => { wake = l; }).catch(() => {}); else if (wake) { wake.release(); wake = null; } } catch {}
@@ -1674,6 +1716,9 @@ const ACT = {
   pinzicht:k => openCard("prodinzicht", k),
   iper:k => { args.iper = k; render(true); },
   pushtog:async () => { try { if (pushOn) await pushOff(); else await pushAan(); } catch (e) { toast(e.message || "Meldingen aanzetten lukte niet"); } render(true); },
+  shopadd:() => shopAddOpen(),
+  shopaddclose:() => shopAddClose(),
+  shopaddto:k => { shopAdd = k; drawShopAddTo(); renderSug(); $("q").focus(); },
   pushsoort:async k => { const key = "push" + k, v = !pref.get(key, true); pref.set(key, v); render(true);
     try { await Fire.F.setDoc(Fire.F.doc(Fire.db, "push", devId()), {[k === "Winkel" ? "winkel" : "todo"]:v}, {merge:true}); } catch (e) { toast("Opslaan lukte niet"); } },
   pushtest:async () => { try { const r = await pushApi({soort:"test", apparaat:devId()}); toast(r.verstuurd ? "Proefmelding verstuurd" : "Proefmelding niet aangekomen"); } catch (e) { toast(e.message); } },
