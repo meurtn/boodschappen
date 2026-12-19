@@ -1,8 +1,11 @@
 /* ==========================================================================
-   Pushmelding als iemand gaat winkelen (Cloudflare Pages Function)
+   Pushmeldingen: iemand gaat winkelen, of past Todo aan (Cloudflare Pages Function)
    --------------------------------------------------------------------------
    POST /api/push   met  Authorization: Bearer <Firebase ID-token>
-                    body {soort:"start", winkels:["Lidl","Plus"]}  of  {soort:"test", apparaat:"<id>"}
+                    body {soort:"start", winkels:["Lidl","Plus"]}
+                      of {soort:"todo", items:[{a:"add"|"done"|"del"|"newlist"|"dellist", t:"tekst", l:"lijst-id", n:"lijstnaam", e:"emoji"}]}
+                      of {soort:"test", apparaat:"<id>"}
+   Per apparaat staat in "push" of het meldingen wil over winkelen (winkel) en over Todo (todo); standaard ja.
 
    Wie mag dit? We lezen de aangemelde apparaten (Firestore-collectie "push")
    met het token van de beller zelf. Firestore controleert dat token met de
@@ -75,6 +78,29 @@ const tokenInhoud = t => { try { return JSON.parse(new TextDecoder().decode(uitB
 const tekst = (v, max) => String(v || "").replace(/[\u0000-\u001f]/g, " ").slice(0, max);
 const json = (o, status) => new Response(JSON.stringify(o), {status:status || 200, headers:{"Content-Type":"application/json", "Cache-Control":"no-store"}});
 
+/* Een bundel Todo-wijzigingen in een melding. Een lijst: die in de titel; meerdere: per regel de lijst erbij. */
+function todoBericht(wie, items){
+  const it = items.map(x => ({a:tekst(x.a, 10), t:tekst(x.t, 80), l:tekst(x.l, 40).replace(/[^\w-]/g, ""), n:tekst(x.n, 40), e:tekst(x.e, 16)})).filter(x => /^(add|done|del|newlist|dellist)$/.test(x.a));
+  if (!it.length) return null;
+  const lijsten = [...new Set(it.map(x => x.l))], een = lijsten.length === 1, l0 = it[0];
+  const naam = x => (x.e ? x.e + " " : "") + (x.n || "lijst");
+  const regel = x => {
+    const waar = een ? "" : " (" + naam(x) + ")";
+    if (x.a === "add") return "+ " + x.t + waar;
+    if (x.a === "done") return "\u2713 " + x.t + waar;
+    if (x.a === "del") return "\u2212 " + x.t + waar;
+    if (x.a === "newlist") return "Nieuwe lijst: " + naam(x);
+    return "Lijst verwijderd: " + naam(x);
+  };
+  const alleenLijst = it.every(x => x.a === "newlist" || x.a === "dellist");
+  const titel = alleenLijst ? wie + (it.length === 1 ? (it[0].a === "newlist" ? " maakte een nieuwe lijst" : " verwijderde een lijst") : " paste de Todo-lijsten aan")
+    : een ? wie + " \u00b7 " + naam(l0) : wie + " paste Todo aan";
+  const regels = it.map(regel), max = 6;
+  const tekstUit = regels.slice(0, max).join("\n") + (regels.length > max ? "\n+ nog " + (regels.length - max) : "");
+  const naarLijst = it.find(x => x.a !== "dellist");
+  return {titel, tekst:tekstUit, url:"./" + (naarLijst ? "?todo=" + encodeURIComponent(naarLijst.l) : "") + "#todo", tag:"lijstjes-todo-" + Date.now()};
+}
+
 export async function onRequestPost({request, env}){
   if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return json({fout:"pushsleutels ontbreken bij Cloudflare"}, 503);
   const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
@@ -87,8 +113,8 @@ export async function onRequestPost({request, env}){
   if (res.status === 401 || res.status === 403) return json({fout:"geen toegang"}, 403);
   if (!res.ok) return json({fout:"apparaten lezen mislukt (" + res.status + ")"}, 502);
   const docs = ((await res.json()).documents || []).map(d => {
-    const f = d.fields || {}, s = k => (f[k] && f[k].stringValue) || "";
-    return {id:d.name.split("/").pop(), email:s("email"), endpoint:s("endpoint"), p256dh:s("p256dh"), auth:s("auth")};
+    const f = d.fields || {}, s = k => (f[k] && f[k].stringValue) || "", b = k => !(f[k] && f[k].booleanValue === false);
+    return {id:d.name.split("/").pop(), email:s("email"), endpoint:s("endpoint"), p256dh:s("p256dh"), auth:s("auth"), winkel:b("winkel"), todo:b("todo")};
   }).filter(a => /^https:\/\//.test(a.endpoint) && a.p256dh && a.auth);
 
   const wie = tekst((t.name || t.email || "Iemand").split(" ")[0], 40);
@@ -96,9 +122,14 @@ export async function onRequestPost({request, env}){
   if (body.soort === "test") {
     doel = docs.filter(a => a.id === body.apparaat);
     bericht = {titel:"Lijstjes", tekst:"Meldingen werken op dit apparaat.", url:"./", tag:"lijstjes-test"};
+  } else if (body.soort === "todo") {
+    // Iedereen behalve wie de wijziging deed, als dat apparaat Todo-meldingen wil.
+    doel = docs.filter(a => a.email && a.email !== t.email && a.todo);
+    bericht = todoBericht(wie, Array.isArray(body.items) ? body.items.slice(0, 20) : []);
+    if (!bericht) return json({verstuurd:0, mislukt:0, weg:0});
   } else {
     // Iedereen behalve de winkelaar zelf (op al zijn apparaten).
-    doel = docs.filter(a => a.email && a.email !== t.email);
+    doel = docs.filter(a => a.email && a.email !== t.email && a.winkel);
     const w = (Array.isArray(body.winkels) ? body.winkels : []).map(x => tekst(x, 40)).filter(Boolean).slice(0, 6);
     bericht = {titel:wie + " is gaan winkelen", tekst:(w.length ? w.join(", ") + ". " : "") + "Tik om mee te kijken.", url:"./?meekijken=1", tag:"lijstjes-ronde"};
   }

@@ -829,7 +829,7 @@ function parse(t){
   return {name:t, qty:q, unit:u, explicit};
 }
 
-const APP_V = "76";
+const APP_V = "77";
 /* ---------- iconen ---------- */
 const IC = {
   list:"<path d='M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01'/>",
@@ -1308,7 +1308,7 @@ function runFlash(){
   setTimeout(() => { if (host.firstChild === f) host.innerHTML = ""; flashBusy = false; runFlash(); }, flashQ.length ? 1600 : 2250);
 }
 function renderList(){
-  swipeReset(); if (wantWatch) setTimeout(watchFromPush, 0); if (wantFinish) setTimeout(finishFromPush, 0);
+  swipeReset(); if (wantWatch) setTimeout(watchFromPush, 0); if (wantFinish) setTimeout(finishFromPush, 0); if (wantTodo) setTimeout(todoFromPush, 0);
   let shop = document.body.classList.contains("shop");
   const cur = curList(), nm = listName(cur);
   $("q").placeholder = cur === "boodschappen" ? "Voeg toe, bv. 2 paprika" : nm.length > 16 ? "Product toevoegen" : "Voeg toe aan " + nm;
@@ -1674,6 +1674,8 @@ const ACT = {
   pinzicht:k => openCard("prodinzicht", k),
   iper:k => { args.iper = k; render(true); },
   pushtog:async () => { try { if (pushOn) await pushOff(); else await pushAan(); } catch (e) { toast(e.message || "Meldingen aanzetten lukte niet"); } render(true); },
+  pushsoort:async k => { const key = "push" + k, v = !pref.get(key, true); pref.set(key, v); render(true);
+    try { await Fire.F.setDoc(Fire.F.doc(Fire.db, "push", devId()), {[k === "Winkel" ? "winkel" : "todo"]:v}, {merge:true}); } catch (e) { toast("Opslaan lukte niet"); } },
   pushtest:async () => { try { const r = await pushApi({soort:"test", apparaat:devId()}); toast(r.verstuurd ? "Proefmelding verstuurd" : "Proefmelding niet aangekomen"); } catch (e) { toast(e.message); } },
   pmerge:k => {
     const inp = $("mergeTo"), name = inp && inp.value.trim(); if (!name) return inp && inp.focus();
@@ -2008,7 +2010,7 @@ async function pushAan(){
   const reg = await navigator.serviceWorker.ready;
   const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64u(VAPID_PUBLIC)});
   const j = sub.toJSON();
-  await Fire.F.setDoc(Fire.F.doc(Fire.db, "push", devId()), {email:(user && user.email) || "", naam:me(), endpoint:j.endpoint, p256dh:j.keys.p256dh, auth:j.keys.auth, apparaat:navigator.userAgent.slice(0, 120), at:Date.now()});
+  await Fire.F.setDoc(Fire.F.doc(Fire.db, "push", devId()), {email:(user && user.email) || "", naam:me(), endpoint:j.endpoint, p256dh:j.keys.p256dh, auth:j.keys.auth, apparaat:navigator.userAgent.slice(0, 120), at:Date.now(), winkel:pref.get("pushWinkel", true), todo:pref.get("pushTodo", true)});
   pushOn = true; toast("Meldingen staan aan op dit apparaat");
 }
 async function pushOff(){
@@ -2030,9 +2032,12 @@ function notifyTour(stops){
   pushApi({soort:"start", winkels:namen}).catch(() => {});
 }
 function pushHtml(){
-  if (!pushKan()) return "<h3 class='ch'>Meldingen</h3><div class='group'><div class='cell'><span class='grow'><span class='ct'>Melding als iemand gaat winkelen</span><span class='cs'>" + (DB === Fire ? "Installeer de app op je beginscherm om meldingen te krijgen." : "Werkt alleen in de gedeelde versie.") + "</span></span></div></div>";
-  return "<h3 class='ch'>Meldingen</h3><div class='group'><div class='cell'><span class='grow'><span class='ct'>Melding als iemand gaat winkelen</span><span class='cs'>Op dit apparaat, met een tik ga je meteen meekijken</span></span><button class='sw" + (pushOn ? " on" : "") + "' data-a='pushtog' role='switch' aria-checked='" + pushOn + "' aria-label='Melding als iemand gaat winkelen'><i></i></button></div>" +
-    (pushOn ? "<button class='cell' data-a='pushtest'><span class='grow'>Proefmelding sturen</span>" + ico("chevR") + "</button>" : "") + "</div>";
+  if (!pushKan()) return "<h3 class='ch'>Meldingen</h3><div class='group'><div class='cell'><span class='grow'><span class='ct'>Meldingen</span><span class='cs'>" + (DB === Fire ? "Installeer de app op je beginscherm om meldingen te krijgen." : "Werkt alleen in de gedeelde versie.") + "</span></span></div></div>";
+  const sw = (a, on, label) => "<button class='sw" + (on ? " on" : "") + "' data-a='" + a + "' role='switch' aria-checked='" + on + "' aria-label='" + label + "'><i></i></button>";
+  return "<h3 class='ch'>Meldingen</h3><div class='group'><div class='cell'><span class='grow'><span class='ct'>Meldingen op dit apparaat</span><span class='cs'>Over wat de ander doet, niet over wat je zelf doet</span></span>" + sw("pushtog", pushOn, "Meldingen op dit apparaat") + "</div>" +
+    (pushOn ? "<div class='cell'><span class='grow'><span class='ct'>Gaat winkelen</span><span class='cs'>Met een tik ga je meteen meekijken</span></span>" + sw("pushsoort' data-k='Winkel", pref.get("pushWinkel", true), "Gaat winkelen") + "</div>" +
+      "<div class='cell'><span class='grow'><span class='ct'>Wijzigingen in Todo</span><span class='cs'>Toegevoegd, afgerond, verwijderd, nieuwe of verwijderde lijst</span></span>" + sw("pushsoort' data-k='Todo", pref.get("pushTodo", true), "Wijzigingen in Todo") + "</div>" +
+      "<button class='cell' data-a='pushtest'><span class='grow'>Proefmelding sturen</span>" + ico("chevR") + "</button>" : "") + "</div>";
 }
 // Geopend via de melding: meteen meekijken zodra de gegevens er zijn.
 let wantWatch = /[?&]meekijken=1/.test(location.search);
@@ -2660,6 +2665,45 @@ const TODO_ACT = {
   tclear:k => { const ds = todoItems(k).filter(([, t]) => t.done); ds.forEach(([id]) => DB.del("todos", id)); render(true); toast(ds.length + (ds.length === 1 ? " afgeronde taak" : " afgeronde taken") + " gewist", "Ongedaan maken", () => { ds.forEach(([id, t]) => DB.set("todos", id, t)); render(true); }); }
 };
 Object.assign(ACT, TODO_ACT);
+/* ---------- Pushmelding bij wijzigingen in Todo ----------
+   Wat je doet wordt een paar seconden verzameld en dan in een melding gebundeld naar de anderen gestuurd.
+   Vlak voor het versturen kijken we nog naar de stand: ongedaan gemaakt of meteen weer weggehaald telt niet mee. */
+let todoQ = [], todoT = 0;
+function todoNote(e){
+  if (DB !== Fire || !user) return;
+  todoQ.push(e); clearTimeout(todoT); todoT = setTimeout(todoFlush, 7000);
+}
+function todoFlush(){
+  clearTimeout(todoT); if (!todoQ.length) return;
+  const q = todoQ; todoQ = [];
+  const seen = new Set(), ev = [];
+  q.forEach(e => {
+    const t = S.todos[e.k], l = S.todolists[e.l];
+    if (e.a === "add" && !t) return;                       // toegevoegd en meteen weer weg
+    if (e.a === "del" && (t || q.some(x => x.a === "add" && x.k === e.k))) return; // ongedaan gemaakt, of net toegevoegd
+    if (e.a === "done" && !(t && t.done)) return;          // weer teruggezet
+    if (e.a === "newlist" && !l) return;
+    if (e.a === "dellist" && (l || q.some(x => x.a === "newlist" && x.l === e.l))) return;
+    const key = e.a + e.k + e.l; if (seen.has(key)) return; seen.add(key);
+    const lijst = l || e.lijst || {};
+    ev.push({a:e.a, t:e.a === "add" || e.a === "done" ? (t ? t.text : "") : e.t || "", l:e.l, n:lijst.name || "", e:lijst.emoji || ""});
+  });
+  if (ev.length) pushApi({soort:"todo", items:ev.slice(0, 20)}).catch(() => {});
+}
+// Bij wegklikken of afsluiten niet wachten.
+document.addEventListener("visibilitychange", () => { if (document.hidden) todoFlush(); });
+(() => {
+  const wrap = (name, fn) => { const o = ACT[name]; ACT[name] = (...a) => fn(o, ...a); };
+  wrap("tadd", o => { const was = new Set(Object.keys(S.todos)); o(); Object.keys(S.todos).filter(k => !was.has(k)).forEach(k => todoNote({a:"add", k, l:S.todos[k].list})); });
+  wrap("ttog", (o, k) => { const t = S.todos[k]; o(k); if (t && !t.done) setTimeout(() => todoNote({a:"done", k, l:t.list}), 300); });
+  wrap("tdel", (o, k) => { const t = S.todos[k]; o(k); if (t) todoNote({a:"del", k, l:t.list, t:t.text, lijst:S.todolists[t.list]}); });
+  wrap("tnew", o => { const was = new Set(Object.keys(S.todolists)); o(); Object.keys(S.todolists).filter(k => !was.has(k)).forEach(k => todoNote({a:"newlist", l:k})); });
+  wrap("tdellist", (o, k) => { const l = S.todolists[k]; o(k); if (l) todoNote({a:"dellist", l:k, t:l.name, lijst:l}); });
+})();
+// Geopend via een Todo-melding: meteen die lijst.
+let wantTodo = (location.search.match(/[?&]todo=([\w-]+)/) || [])[1] || "";
+if (wantTodo) try { history.replaceState(null, "", location.pathname + location.hash); } catch {}
+function todoFromPush(){ if (!wantTodo || !ready) return; const k = wantTodo; wantTodo = ""; if (S.todolists[k]) pref.set("todo", k); go("todo"); }
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "tq" && !e.isComposing) { e.preventDefault(); ACT.tadd(); } });
 document.addEventListener("submit", e => { if (e.target.id === "tqForm") { e.preventDefault(); ACT.tadd(); } });
 // Slepen om de volgorde te wijzigen (alleen in de stand "Volgorde aanpassen").

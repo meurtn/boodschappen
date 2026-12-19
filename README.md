@@ -52,7 +52,7 @@ Per apparaat (niet gedeeld) worden alleen het thema, de compactheid en de laatst
 
 ## Pushmeldingen (Cloudflare Pages)
 
-Start iemand een winkelronde, dan krijgen de anderen een melding ("Anne is gaan winkelen"); met een tik ga je meteen meekijken. Zelfde opzet als bij de SaSaa-site: Web Push met eigen VAPID-sleutels, verstuurd door `functions/api/push.js`.
+Start iemand een winkelronde, dan krijgen de anderen een melding ("Anne is gaan winkelen"); met een tik ga je meteen meekijken. Ook bij Todo krijgt de ander een melding: iets toegevoegd, afgerond of verwijderd, of een lijst gemaakt of verwijderd. Wijzigingen worden een paar seconden verzameld en in een melding gebundeld; met een tik open je die lijst. Per apparaat kun je in Meer, Instellingen, Meldingen kiezen welke soorten je wilt (velden `winkel` en `todo` in de collectie `push`). Zelfde opzet als bij de SaSaa-site: Web Push met eigen VAPID-sleutels, verstuurd door `functions/api/push.js`.
 
 - De app draait op Cloudflare Pages, gekoppeld aan deze repository (geen buildopdracht, uitvoermap `/`). Elke push naar `main` zet hem live, inclusief de functie.
 - Variabelen bij Cloudflare (Pages, Settings, Variables and Secrets): `VAPID_PUBLIC_KEY` (gewoon) en `VAPID_PRIVATE_KEY` (Secret). Beide staan in `vapid-private.local.txt` (niet in git). De openbare sleutel staat ook in `index.html`.
