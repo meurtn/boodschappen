@@ -1,0 +1,16 @@
+# Wat niet online komt (alleen de app zelf wordt geserveerd)
+.git
+.gitignore
+.assetsignore
+wrangler.jsonc
+worker.js
+functions
+README.md
+firebase.json
+firestore.local.rules
+vapid-private.local.txt
+.firebase
+.firebaserc
+node_modules
+.wrangler
+.dev.vars

@@ -1,0 +1,18 @@
+// Cloudflare Worker voor Lijstjes: serveert de app en verstuurt pushmeldingen via /api/push.
+// Elke push naar main zet hem automatisch live (Workers Builds, gekoppeld aan GitHub).
+{
+  "name": "boodschappen",
+  "main": "worker.js",
+  "compatibility_date": "2025-12-01",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    // Alleen /api/ gaat langs de Worker; al het andere komt rechtstreeks uit de bestanden.
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    // Openbaar, staat ook in index.html. De geheime helft (VAPID_PRIVATE_KEY) staat als Secret bij Cloudflare.
+    "VAPID_PUBLIC_KEY": "BKBPCEYEfIHXTpgAZ8SrdVfZmcpN0lKHXNLBrZckkrO4b3_ILo5Cyii1xKnGUjPhWSK2MPHtEIDt_hxRTr1AEkc"
+  },
+  "observability": { "enabled": true }
+}
