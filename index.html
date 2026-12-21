@@ -651,6 +651,8 @@ const FAM = {g:["w", 1], kg:["w", 1000], ml:["v", 1], l:["v", 1000]};
 function convert(q, from, to){ if (from === to) return q; const a = FAM[from], b = FAM[to]; return a && b && a[0] === b[0] ? q * a[1] / b[1] : null; }
 const UNIT_LABEL = [["", "Stuks"], ["g", "Gram"], ["kg", "Kilo"], ["ml", "Milliliter"], ["l", "Liter"]];
 const mem = {};
+// Aan/uit-instellingen: pref bewaart tekst, dus "0"/"false" is uit, al het andere (of niets) aan.
+const prefOn = k => !/^(0|false)$/.test(String(pref.get(k, "1")));
 const pref = {
   get(k, d){ try { const v = localStorage.getItem("lijstjes." + k); return v === null ? (mem[k] ?? d) : v; } catch { return mem[k] ?? d; } },
   set(k, v){ mem[k] = v; try { localStorage.setItem("lijstjes." + k, v); } catch {} }
@@ -845,7 +847,7 @@ function parse(t){
   return {name:t, qty:q, unit:u, explicit};
 }
 
-const APP_V = "78";
+const APP_V = "79";
 /* ---------- iconen ---------- */
 const IC = {
   list:"<path d='M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01'/>",
@@ -860,7 +862,9 @@ const IC = {
   cart:"<path d='M3 4h2.2l2.3 10.5h10.3L20 7H6.4'/><circle cx='9' cy='19' r='1.3'/><circle cx='17' cy='19' r='1.3'/>",
   chevR:"<path d='m9 5 7 7-7 7'/>", chevL:"<path d='m15 5-7 7 7 7'/>",
   up:"<path d='m6 14 6-6 6 6'/>", down:"<path d='m6 10 6 6 6-6'/>",
-  plus:"<path d='M12 5v14M5 12h14'/>", minus:"<path d='M5 12h14'/>",
+  plus:"<path d='M12 5v14M5 12h14'/>",
+  vol:"<path d='M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z'/><path d='M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11'/>",
+  mute:"<path d='M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z'/><path d='M16 10l5 5M21 10l-5 5'/>", minus:"<path d='M5 12h14'/>",
   check:"<path d='m5 12.5 4.5 4.5L19 7.5'/>", x:"<path d='M6 6l12 12M18 6 6 18'/>",
   arrowR:"<path d='M5 12h14M13 6l6 6-6 6'/>", arrowL:"<path d='M19 12H5M11 6l-6 6 6 6'/>", arrowUp:"<path d='M12 19V5M6 11l6-6 6 6'/>",
   pin:"<path d='M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z'/><circle cx='12' cy='10' r='2.5'/>",
@@ -1260,7 +1264,9 @@ function drawStart(){
 // Meekijken alleen tonen als iemand anders nu aan het winkelen is; dan met een stipje als teken dat het live is.
 const eyeBtn = () => { const t = S.state.tour || {}; return t.active && t.by && t.by !== me() ? "<button class='ibb dot' data-a='watch' aria-label='Meekijken met " + esc(String(t.by).split(" ")[0]) + "'>" + ico("eye") + "</button>" : ""; };
 let watchSeen = null, watchTimer = 0, flashQ = [], flashBusy = false;
+const soundBtn = () => "<button class='ibb' data-a='wsound' aria-label='" + (soundOn() ? "Scangeluid uit" : "Scangeluid aan") + "' aria-pressed='" + soundOn() + "'>" + ico(soundOn() ? "vol" : "mute") + "</button>";
 function setWatch(on, quiet){
+  if (on) audioCtx();
   if (document.body.classList.contains("watch") === on) return;
   if (on) setShop(false, true);
   document.body.classList.toggle("watch", on);
@@ -1298,7 +1304,7 @@ function renderWatch(cur){
   if (done.length) h += "<h3 class='ch'>In het karretje<span class='n'>" + done.length + "</span></h3><div class='group'>" + done.map(([, v]) => wrow(v, "<small class='wt'>" + clock(v.checkedAt) + "</small>", "in")).join("") + "</div>";
   $("list").innerHTML = h; flashKey = null;
   return {title:"Meekijken", sub:all.length ? (done.length + " van " + all.length + " gepakt" + (last ? " · laatst " + ago(last.checkedAt) + (last.checkedBy ? " door " + esc(last.checkedBy) : "") : "")) : esc(name),
-    act:"<button class='ibb on' data-a='watch' aria-label='Stoppen met meekijken'>" + ico("eye") + "</button>"};
+    act:soundBtn() + "<button class='ibb on' data-a='watch' aria-label='Stoppen met meekijken'>" + ico("eye") + "</button>"};
 }
 function renderWatchTour(){
   const stops = tourStops(), all = stops.flatMap(s => s.entries), cur = curStop(stops);
@@ -1324,12 +1330,35 @@ function renderWatchTour(){
   if (done.length) h += "<h3 class='ch'>In het karretje<span class='n'>" + done.length + "</span></h3><div class='group'>" + done.map(([, v]) => wrow(v, "<small class='wt'>" + clock(v.checkedAt) + "</small>", "in")).join("") + "</div>";
   $("list").innerHTML = h; flashKey = null;
   return {title:"Meekijken", sub:(by ? esc(by) + " winkelt · " : "") + done.length + " van " + all.length + " gepakt" + (last ? " · laatst " + ago(last.checkedAt) : ""),
-    act:"<button class='ibb on' data-a='watch' aria-label='Stoppen met meekijken'>" + ico("eye") + "</button>"};
+    act:soundBtn() + "<button class='ibb on' data-a='watch' aria-label='Stoppen met meekijken'>" + ico("eye") + "</button>"};
+}
+/* ---------- Scangeluid bij meekijken ----------
+   Het korte, lage piepje van een kassascanner, met Web Audio gemaakt (geen geluidsbestand nodig).
+   Browsers spelen pas geluid na een tik, daarom wordt het geluid bij de eerste tik ontgrendeld. */
+let actx = null;
+function audioCtx(){
+  try { if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; actx = new C(); } if (actx.state === "suspended") actx.resume(); } catch { return null; }
+  return actx;
+}
+document.addEventListener("pointerdown", () => { if (document.body.classList.contains("watch")) audioCtx(); }, {capture:true, passive:true});
+const soundOn = () => prefOn("watchSound");
+function scanBeep(n){
+  if (!soundOn()) return;
+  const c = audioCtx(); if (!c || c.state !== "running") return;
+  const t0 = c.currentTime + .01;
+  for (let i = 0; i < (n || 1); i++) {
+    const t = t0 + i * .2, o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+    o.type = "square"; o.frequency.setValueAtTime(820, t);
+    f.type = "lowpass"; f.frequency.value = 2200; f.Q.value = .7;   // blokgolf iets afgerond: het typische zoemerige scannergeluid
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t + .006); g.gain.setValueAtTime(.16, t + .11); g.gain.exponentialRampToValueAtTime(.0001, t + .15);
+    o.connect(f); f.connect(g); g.connect(c.destination); o.start(t); o.stop(t + .16);
+  }
 }
 // Groot in beeld wat er net het karretje in ging, een voor een.
 function runFlash(){
   if (flashBusy || !flashQ.length) return;
   const v = flashQ.shift();
+  scanBeep(v.multi ? Math.min(3, v.multi.length) : 1);
   if (v.multi) {
     flashBusy = true;
     const host = $("flashHost"), n = v.multi.length;
@@ -1716,10 +1745,11 @@ const ACT = {
   pinzicht:k => openCard("prodinzicht", k),
   iper:k => { args.iper = k; render(true); },
   pushtog:async () => { try { if (pushOn) await pushOff(); else await pushAan(); } catch (e) { toast(e.message || "Meldingen aanzetten lukte niet"); } render(true); },
+  wsound:() => { pref.set("watchSound", soundOn() ? "0" : "1"); if (soundOn()) scanBeep(1); render(true); },
   shopadd:() => shopAddOpen(),
   shopaddclose:() => shopAddClose(),
   shopaddto:k => { shopAdd = k; drawShopAddTo(); renderSug(); $("q").focus(); },
-  pushsoort:async k => { const key = "push" + k, v = !pref.get(key, true); pref.set(key, v); render(true);
+  pushsoort:async k => { const key = "push" + k, v = !prefOn(key); pref.set(key, v ? "1" : "0"); render(true);
     try { await Fire.F.setDoc(Fire.F.doc(Fire.db, "push", devId()), {[k === "Winkel" ? "winkel" : "todo"]:v}, {merge:true}); } catch (e) { toast("Opslaan lukte niet"); } },
   pushtest:async () => { try { const r = await pushApi({soort:"test", apparaat:devId()}); toast(r.verstuurd ? "Proefmelding verstuurd" : "Proefmelding niet aangekomen"); } catch (e) { toast(e.message); } },
   pmerge:k => {
@@ -2055,7 +2085,7 @@ async function pushAan(){
   const reg = await navigator.serviceWorker.ready;
   const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64u(VAPID_PUBLIC)});
   const j = sub.toJSON();
-  await Fire.F.setDoc(Fire.F.doc(Fire.db, "push", devId()), {email:(user && user.email) || "", naam:me(), endpoint:j.endpoint, p256dh:j.keys.p256dh, auth:j.keys.auth, apparaat:navigator.userAgent.slice(0, 120), at:Date.now(), winkel:pref.get("pushWinkel", true), todo:pref.get("pushTodo", true)});
+  await Fire.F.setDoc(Fire.F.doc(Fire.db, "push", devId()), {email:(user && user.email) || "", naam:me(), endpoint:j.endpoint, p256dh:j.keys.p256dh, auth:j.keys.auth, apparaat:navigator.userAgent.slice(0, 120), at:Date.now(), winkel:prefOn("pushWinkel"), todo:prefOn("pushTodo")});
   pushOn = true; toast("Meldingen staan aan op dit apparaat");
 }
 async function pushOff(){
@@ -2080,8 +2110,8 @@ function pushHtml(){
   if (!pushKan()) return "<h3 class='ch'>Meldingen</h3><div class='group'><div class='cell'><span class='grow'><span class='ct'>Meldingen</span><span class='cs'>" + (DB === Fire ? "Installeer de app op je beginscherm om meldingen te krijgen." : "Werkt alleen in de gedeelde versie.") + "</span></span></div></div>";
   const sw = (a, on, label) => "<button class='sw" + (on ? " on" : "") + "' data-a='" + a + "' role='switch' aria-checked='" + on + "' aria-label='" + label + "'><i></i></button>";
   return "<h3 class='ch'>Meldingen</h3><div class='group'><div class='cell'><span class='grow'><span class='ct'>Meldingen op dit apparaat</span><span class='cs'>Over wat de ander doet, niet over wat je zelf doet</span></span>" + sw("pushtog", pushOn, "Meldingen op dit apparaat") + "</div>" +
-    (pushOn ? "<div class='cell'><span class='grow'><span class='ct'>Gaat winkelen</span><span class='cs'>Met een tik ga je meteen meekijken</span></span>" + sw("pushsoort' data-k='Winkel", pref.get("pushWinkel", true), "Gaat winkelen") + "</div>" +
-      "<div class='cell'><span class='grow'><span class='ct'>Wijzigingen in Todo</span><span class='cs'>Toegevoegd, afgerond, verwijderd, nieuwe of verwijderde lijst</span></span>" + sw("pushsoort' data-k='Todo", pref.get("pushTodo", true), "Wijzigingen in Todo") + "</div>" +
+    (pushOn ? "<div class='cell'><span class='grow'><span class='ct'>Gaat winkelen</span><span class='cs'>Met een tik ga je meteen meekijken</span></span>" + sw("pushsoort' data-k='Winkel", prefOn("pushWinkel"), "Gaat winkelen") + "</div>" +
+      "<div class='cell'><span class='grow'><span class='ct'>Wijzigingen in Todo</span><span class='cs'>Toegevoegd, afgerond, verwijderd, nieuwe of verwijderde lijst</span></span>" + sw("pushsoort' data-k='Todo", prefOn("pushTodo"), "Wijzigingen in Todo") + "</div>" +
       "<button class='cell' data-a='pushtest'><span class='grow'>Proefmelding sturen</span>" + ico("chevR") + "</button>" : "") + "</div>";
 }
 // Geopend via de melding: meteen meekijken zodra de gegevens er zijn.
