@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pushmeldingen: iemand gaat winkelen, of past Todo aan (Cloudflare Pages Function)
+   Pushmeldingen: iemand gaat winkelen, of past Todo aan (aangeroepen door worker.js)
    --------------------------------------------------------------------------
    POST /api/push   met  Authorization: Bearer <Firebase ID-token>
                     body {soort:"start", winkels:["Lidl","Plus"]}
@@ -15,9 +15,10 @@
    Versturen gaat volgens de standaarden, net als bij de SaSaa-site:
      RFC 8291 (inhoud versleuteld, aes128gcm) en RFC 8292 (VAPID).
 
-   Omgevingsvariabelen bij Cloudflare (Pages, Settings, Variables and Secrets):
-     VAPID_PUBLIC_KEY   de openbare sleutel (staat ook in index.html)
-     VAPID_PRIVATE_KEY  de geheime sleutel, als Secret
+   Instellingen:
+     VAPID_PUBLIC_KEY   de openbare sleutel (wrangler.jsonc, staat ook in index.html)
+     FIREBASE_PROJECT   het Firebase-project waar het token voor moet zijn (wrangler.jsonc)
+     VAPID_PRIVATE_KEY  de geheime sleutel, als Secret bij Cloudflare (Settings, Variables and Secrets)
    ========================================================================== */
 
 const enc = new TextEncoder();
@@ -43,7 +44,7 @@ async function vapidKop(env, endpoint){
   const sleutel = await crypto.subtle.importKey("jwk", {kty:"EC", crv:"P-256", ext:true, x:naarB64url(publiek.slice(1, 33)), y:naarB64url(publiek.slice(33, 65)), d:String(env.VAPID_PRIVATE_KEY).trim()},
     {name:"ECDSA", namedCurve:"P-256"}, false, ["sign"]);
   const kop = naarB64url(enc.encode(JSON.stringify({typ:"JWT", alg:"ES256"})));
-  const claims = naarB64url(enc.encode(JSON.stringify({aud:new URL(endpoint).origin, exp:Math.floor(Date.now() / 1000) + 12 * 3600, sub:env.VAPID_ONDERWERP || "mailto:lijstjes@example.com"})));
+  const claims = naarB64url(enc.encode(JSON.stringify({aud:new URL(endpoint).origin, exp:Math.floor(Date.now() / 1000) + 12 * 3600, sub:"https://github.com/meurtn/boodschappen"})));
   const sig = await crypto.subtle.sign({name:"ECDSA", hash:"SHA-256"}, sleutel, enc.encode(kop + "." + claims));
   return "vapid t=" + kop + "." + claims + "." + naarB64url(new Uint8Array(sig)) + ", k=" + String(env.VAPID_PUBLIC_KEY).trim();
 }
@@ -102,14 +103,16 @@ function todoBericht(wie, items){
 }
 
 export async function onRequestPost({request, env}){
-  const mist = ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"].filter(k => !env[k] || !String(env[k]).trim());
+  const mist = ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "FIREBASE_PROJECT"].filter(k => !env[k] || !String(env[k]).trim());
   if (mist.length) return json({fout:mist.join(" en ") + " ontbreekt bij Cloudflare"}, 503);
   const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-  const t = token && tokenInhoud(token); if (!t || !t.aud) return json({fout:"niet ingelogd"}, 401);
+  const t = token && tokenInhoud(token); if (!t) return json({fout:"niet ingelogd"}, 401);
+  // Alleen tokens van ons eigen project. Anders kon iemand met een eigen Firebase-project deze functie voor zijn meldingen gebruiken.
+  if (t.aud !== env.FIREBASE_PROJECT) return json({fout:"geen toegang"}, 403);
   let body = {}; try { body = await request.json(); } catch {}
 
   // De aangemelde apparaten, gelezen met het token van de beller: Firestore laat alleen het gezin toe.
-  const url = "https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(t.aud) + "/databases/(default)/documents/push?pageSize=50";
+  const url = "https://firestore.googleapis.com/v1/projects/" + env.FIREBASE_PROJECT + "/databases/(default)/documents/push?pageSize=50";
   const res = await fetch(url, {headers:{Authorization:"Bearer " + token}});
   if (res.status === 401 || res.status === 403) return json({fout:"geen toegang"}, 403);
   if (!res.ok) return json({fout:"apparaten lezen mislukt (" + res.status + ")"}, 502);
@@ -142,7 +145,7 @@ export async function onRequestPost({request, env}){
       else if (st === 404 || st === 410) {
         // Dit apparaat bestaat niet meer bij de pushdienst: uit de lijst halen.
         uit.weg++;
-        await fetch("https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(t.aud) + "/databases/(default)/documents/push/" + encodeURIComponent(a.id), {method:"DELETE", headers:{Authorization:"Bearer " + token}}).catch(() => {});
+        await fetch("https://firestore.googleapis.com/v1/projects/" + env.FIREBASE_PROJECT + "/databases/(default)/documents/push/" + encodeURIComponent(a.id), {method:"DELETE", headers:{Authorization:"Bearer " + token}}).catch(() => {});
       } else uit.mislukt++;
     } catch { uit.mislukt++; }
   }));

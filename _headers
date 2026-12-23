@@ -1,7 +1,11 @@
-# De service worker altijd vers ophalen, zodat updates meteen doorkomen.
+# Niet in zoekmachines, en niet in te sluiten in andere sites.
+/*
+  X-Robots-Tag: noindex, nofollow
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+# De app en de service worker altijd vers ophalen, zodat updates meteen doorkomen.
 /sw.js
   Cache-Control: no-cache
 /
-  Cache-Control: no-cache
-/index.html
   Cache-Control: no-cache

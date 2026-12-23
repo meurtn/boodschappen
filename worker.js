@@ -1,5 +1,5 @@
 /* Lijstjes op Cloudflare: de bestanden van de app worden rechtstreeks geserveerd (zie wrangler.jsonc).
-   Alleen /api/push komt hier langs; dat is dezelfde code die eerder voor Cloudflare Pages was geschreven. */
+   Alleen /api/* komt hier langs; /api/push verstuurt de pushmeldingen. */
 import { onRequestPost } from "./functions/api/push.js";
 
 export default {
@@ -9,6 +9,6 @@ export default {
       if (request.method === "POST") return onRequestPost({request, env});
       return new Response("Alleen POST", {status:405, headers:{Allow:"POST"}});
     }
-    return env.ASSETS.fetch(request);
+    return new Response("Niet gevonden", {status:404});
   }
 };

@@ -1,25 +1,5 @@
 {
   "firestore": {
     "rules": "firestore.local.rules"
-  },
-  "hosting": {
-    "public": ".",
-    "ignore": [
-      "firebase.json",
-      "firestore.local.rules",
-      "README.md",
-      "**/.*"
-    ],
-    "headers": [
-      {
-        "source": "sw.js",
-        "headers": [
-          {
-            "key": "Cache-Control",
-            "value": "no-cache"
-          }
-        ]
-      }
-    ]
   }
 }

@@ -10,6 +10,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
+<!-- Firebase alvast ophalen terwijl de pagina laadt (zelfde versie als in Fire.init) -->
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js" crossorigin>
 <script>
 (function(){var t="auto";try{t=localStorage.getItem("lijstjes.theme")||"auto"}catch(e){}
 var d=t==="dark"||(t==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);
@@ -172,9 +176,9 @@ svg.bars text{font-size:10px;fill:var(--faint)}svg.bars text.v{fill:var(--mute);
 .prow{display:flex;align-items:center;gap:12px;padding:11px 12px 11px 14px;border-bottom:1px solid var(--line);cursor:pointer}
 .prow:last-child{border-bottom:0}.prow:active{background:var(--fill)}
 .pt{display:flex;align-items:baseline;gap:8px}.pn{flex:1;font-size:16px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pw,.pc{font-size:13px;color:var(--mute);white-space:nowrap}.pw.now{color:var(--acc);font-weight:600}.pw.late{color:#c2410c;font-weight:600}
+.pw,.pc{font-size:13px;color:var(--mute);white-space:nowrap}.pw.now{color:var(--acc);font-weight:600}
 .pbar{height:4px;border-radius:2px;background:var(--fill);margin:7px 0 6px;overflow:hidden}.pbar i{display:block;height:100%;border-radius:2px;background:color-mix(in srgb,var(--acc) 55%,transparent)}
-.pbar i.now{background:var(--acc)}.pbar i.late{background:#ea580c}
+.pbar i.now{background:var(--acc)}
 .ps{font-size:12.5px;color:var(--mute)}
 .prow .pa{flex:none;color:var(--acc)}.pon{flex:none;color:var(--acc)}.pon svg{width:18px;height:18px}
 .prow.top .pbar{margin-bottom:2px}.rk{width:18px;font-size:13px;color:var(--faint);text-align:right;flex:none}
@@ -183,7 +187,6 @@ svg.tl{width:100%;height:auto;margin:6px 0 14px;overflow:visible}svg.tl line{str
 svg.tl circle{fill:color-mix(in srgb,var(--acc) 70%,transparent)}svg.tl text{font-size:10px;fill:var(--faint)}
 .cell .val{color:var(--mute);font-size:15px}
 #barIn .grow{position:relative}
-.tghost{position:absolute;left:0;top:0;margin:0;pointer-events:none;white-space:nowrap}
 .pop.mid{min-width:min(300px,calc(100vw - 48px));max-height:70vh;padding:8px;border-radius:18px;animation:popmid .18s var(--ease)}
 .pop.mid.out{animation:popout .14s ease-in forwards}
 @keyframes popmid{from{opacity:0;transform:scale(.94)}}
@@ -458,9 +461,10 @@ body.watch .add,body.watch .sug,body.watch .note{display:none}
 body.shop .add,body.shop .sug,body.shop .step,body.shop .tabs,body.shop .note{display:none}
 body.shop{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .shopfab{display:none}
-body.shop:not(.watch):not(.shopadd) .shopfab{display:grid;place-items:center;position:fixed;right:18px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:40;width:56px;height:56px;border-radius:18px;background:var(--acc);color:var(--acc-ink);box-shadow:0 8px 22px rgba(30,80,170,.35),0 2px 6px rgba(0,0,0,.15);animation:fabIn .32s cubic-bezier(.34,1.56,.64,1) both;transition:transform .15s}
+body.shop:not(.watch):not(.shopadd) .shopfab{display:grid;place-items:center;position:fixed;right:18px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:40;width:56px;height:56px;border-radius:18px;background:var(--acc);color:var(--acc-ink);box-shadow:0 8px 22px rgba(30,80,170,.35),0 2px 6px rgba(0,0,0,.15);animation:fabIn .32s cubic-bezier(.34,1.56,.64,1) both}
 .shopfab:active{transform:scale(.92)}.shopfab svg{width:26px;height:26px}
-body.shop:has(#toastHost .toast:not(.out)) .shopfab{bottom:calc(92px + env(safe-area-inset-bottom))}.shopfab{transition:transform .15s,bottom .25s var(--ease)}
+/* Terugzakken gebeurt met vertraging: een tik verbergt de melding, en dan mag de knop niet onder je vinger wegschuiven. */
+.shopfab{transition:transform .15s,bottom .25s .5s var(--ease)}body.shop:has(#toastHost .toast:not(.out)) .shopfab{bottom:calc(92px + env(safe-area-inset-bottom));transition:transform .15s,bottom .25s var(--ease)}
 @keyframes fabIn{from{opacity:0;transform:scale(.5) translateY(12px)}to{opacity:1;transform:none}}
 .shopaddto{display:none}
 body.shop.shopadd .add{display:flex;animation:drop .2s var(--ease)}
@@ -650,6 +654,11 @@ const badge = it => it.unit ? amount(it) : ((it.qty || 1) > 1 ? it.qty + "×" : 
 const FAM = {g:["w", 1], kg:["w", 1000], ml:["v", 1], l:["v", 1000]};
 function convert(q, from, to){ if (from === to) return q; const a = FAM[from], b = FAM[to]; return a && b && a[0] === b[0] ? q * a[1] / b[1] : null; }
 const UNIT_LABEL = [["", "Stuks"], ["g", "Gram"], ["kg", "Kilo"], ["ml", "Milliliter"], ["l", "Liter"]];
+// rev telt elke wijziging; daarmee weten uitgerekende lijstjes (memo) wanneer ze opnieuw moeten.
+let rev = 0, bulkN = 0;
+const memo = f => { let r = -1, v; return () => { if (r !== rev) { v = f(); r = rev; } return v; }; };
+const COL = new Intl.Collator("nl"); // veel sneller dan localeCompare bij het sorteren van lijsten
+const byName = (a, b) => COL.compare(a.name, b.name), byName1 = (a, b) => COL.compare(a[1].name, b[1].name);
 const mem = {};
 // Aan/uit-instellingen: pref bewaart tekst, dus "0"/"false" is uit, al het andere (of niets) aan.
 const prefOn = k => !/^(0|false)$/.test(String(pref.get(k, "1")));
@@ -665,7 +674,7 @@ for (const [cat, list] of Object.entries(CATALOG_SRC)) for (const name of list.s
 const LIST = "boodschappen";
 const PATH = {items:"lists/" + LIST + "/items", products:"products", stores:"stores", templates:"templates", history:"history", xlists:"xlists", xitems:"xitems", cats:"cats", state:"state", todolists:"todolists", todos:"todos"};
 const S = {items:{}, products:{}, stores:{}, templates:{}, history:{}, xlists:{}, xitems:{}, cats:{}, state:{}, todolists:{}, todos:{}};
-let DB = null, user = null, ready = false, sheet = null, flashKey = null, wake = null;
+let DB = null, user = null, ready = false, flashKey = null, wake = null;
 const DAY = 864e5;
 
 const me = () => user ? (user.displayName || user.email || "Iemand").split(" ")[0] : "Ik";
@@ -676,12 +685,18 @@ const pkOf = id => String(id).split("@")[0];
 const openId = k => Object.keys(S.items).find(id => pkOf(id) === k && !S.items[id].checked) || null;
 const onList = k => !!openId(pkOf(k));
 function guessCat(name){ const k = " " + keyOf(name) + " "; for (const [c, words] of Object.entries(GUESS)) if (words.some(w => k.includes(w))) return c; return "overig"; }
-function storeList(){ const o = {standaard:{name:"Standaard"}, ...S.stores}; return Object.entries(o).map(([id, s]) => ({id, name:s.name || id, order:s.order, logo:s.logo || "", plain:!!s.plain})).sort((a, b) => a.name.localeCompare(b.name, "nl", {sensitivity:"base"})); }
+const storeList = memo(() => { const o = {standaard:{name:"Standaard"}, ...S.stores}; return Object.entries(o).map(([id, s]) => ({id, name:s.name || id, order:s.order, logo:s.logo || "", plain:!!s.plain})).sort((a, b) => a.name.localeCompare(b.name, "nl", {sensitivity:"base"})); });
+const storeIds = memo(() => new Set(storeList().map(s => s.id)));
 const slim = v => ({name:v.name, qty:v.qty || 1, unit:v.unit || "", cat:v.cat, note:v.note || "", store:v.store || ""});
 const dateStr = at => new Date(at).toLocaleDateString("nl-NL", {weekday:"long", day:"numeric", month:"long"});
 function order(st){ const o = ((st || {}).order || DEFAULT_ORDER).filter(c => CAT[c]); for (const c of DEFAULT_ORDER) if (!o.includes(c)) o.push(c); return o; }
 
 /* ---------- opslag: lokaal (demo) of Firebase ---------- */
+// Veel wijzigingen achter elkaar: een keer opslaan en een keer tekenen.
+function bulk(fn){
+  if (bulkN++ === 0 && DB.begin) DB.begin();
+  try { return fn(); } finally { if (--bulkN === 0) { if (DB.end) DB.end(); render(true); } }
+}
 const Local = {
   init(){
     try { Object.assign(S, JSON.parse(localStorage.getItem("lijstjes.demo")) || {}); } catch {}
@@ -702,11 +717,15 @@ const Local = {
     $("demo").hidden = false; start();
   },
   save(){ try { localStorage.setItem("lijstjes.demo", JSON.stringify(S)); } catch {} },
-  set(c, id, d){ if (c === "products") id = pkOf(id); S[c][id] = {...(S[c][id] || {}), ...d}; this.save(); render(); },
-  del(c, id){ if (c === "products") id = pkOf(id); delete S[c][id]; this.save(); render(); },
-  inc(c, id, f, n){ if (S[c][id]) { S[c][id][f] = (S[c][id][f] || 0) + n; this.save(); render(); } },
+  set(c, id, d){ if (c === "products") id = pkOf(id); S[c][id] = {...(S[c][id] || {}), ...d}; rev++; this.save(); render(); },
+  del(c, id){ if (c === "products") id = pkOf(id); delete S[c][id]; rev++; this.save(); render(); },
+  inc(c, id, f, n){ if (S[c][id]) { S[c][id][f] = (S[c][id][f] || 0) + n; rev++; this.save(); render(); } },
   signOut(){}
 };
+// Wist de een iets terwijl de ander het net afvinkt, dan kan er een half document zonder naam overblijven. Dat slaan we over,
+// anders loopt het sorteren op naam vast en doet de app het bij jullie allebei niet meer.
+const MOET = {items:"name", xitems:"name", xlists:"name", templates:"name", todolists:"name", todos:"text"};
+const heel = (c, v) => !MOET[c] || typeof v[MOET[c]] === "string";
 const Fire = {
   async init(cfg){
     const v = "https://www.gstatic.com/firebasejs/10.14.1/firebase-";
@@ -720,13 +739,14 @@ const Fire = {
       user = u; (this.unsubs || []).forEach(f => f()); this.unsubs = [];
       if (!u) return gate("Log in met je Google-account om de gezinslijst te openen.", "Inloggen met Google", () => this.signIn());
       gate("Lijst ophalen...");
-      let first = 0;
+      // Pas starten als elke collectie een keer binnen is (een collectie kan twee keer komen: uit de cache en van de server).
+      const wacht = new Set(Object.keys(PATH));
       this.unsubs = Object.keys(PATH).map(c => F.onSnapshot(F.collection(this.db, PATH[c]), snap => {
-        const o = {}; snap.forEach(d => { o[d.id] = d.data(); }); S[c] = o;
-        if (!ready && ++first >= Object.keys(PATH).length) start(); else render();
+        const o = {}; snap.forEach(d => { const v = d.data(); if (heel(c, v)) o[d.id] = v; }); S[c] = o; rev++;
+        wacht.delete(c); if (ready) render(); else if (!wacht.size) start();
       }, err => {
         if (err.code === "permission-denied") gate("Het account " + (u.email || "") + " heeft geen toegang tot deze lijst.", null, null, true);
-        else toast("Synchronisatie mislukt: " + err.code);
+        else { toast("Synchronisatie mislukt: " + err.code); wacht.delete(c); if (!ready && !wacht.size) start(); }
       }));
     });
   },
@@ -741,9 +761,13 @@ const Fire = {
   fail(e){ toast(e.code === "permission-denied" ? "Geen toegang" : "Opslaan mislukt: " + (e.code || e)); },
   // Wijzigingen meteen lokaal doorvoeren en tonen; Firebase bevestigt daarna via de snapshot.
   // Zo zie je nooit even de oude waarde terug na een wijziging.
-  set(c, id, d){ if (c === "products") id = pkOf(id); S[c][id] = {...(S[c][id] || {}), ...d}; render(); this.F.setDoc(this.ref(c, id), d, {merge:true}).catch(e => this.fail(e)); },
-  del(c, id){ if (c === "products") id = pkOf(id); delete S[c][id]; render(); this.F.deleteDoc(this.ref(c, id)).catch(e => this.fail(e)); },
-  inc(c, id, f, n){ if (S[c][id]) { S[c][id][f] = (S[c][id][f] || 0) + n; render(); } this.F.updateDoc(this.ref(c, id), {[f]:this.F.increment(n)}).catch(e => this.fail(e)); },
+  // Binnen bulk() gaan alle wijzigingen in een keer naar Firestore (alles of niets).
+  set(c, id, d){ if (c === "products") id = pkOf(id); S[c][id] = {...(S[c][id] || {}), ...d}; rev++; render(); if (this.bat) this.put(b => b.set(this.ref(c, id), d, {merge:true})); else this.F.setDoc(this.ref(c, id), d, {merge:true}).catch(e => this.fail(e)); },
+  del(c, id){ if (c === "products") id = pkOf(id); delete S[c][id]; rev++; render(); if (this.bat) this.put(b => b.delete(this.ref(c, id))); else this.F.deleteDoc(this.ref(c, id)).catch(e => this.fail(e)); },
+  put(f){ f(this.bat); if (++this.batN >= 450) { this.end(); this.begin(); } }, // Firestore staat 500 wijzigingen per bundel toe
+  begin(){ this.bat = this.F.writeBatch(this.db); this.batN = 0; },
+  end(){ const b = this.bat, n = this.batN; this.bat = null; if (n) b.commit().catch(e => this.fail(e)); },
+  inc(c, id, f, n){ if (S[c][id]) { S[c][id][f] = (S[c][id][f] || 0) + n; rev++; render(); } this.F.updateDoc(this.ref(c, id), {[f]:this.F.increment(n)}).catch(e => this.fail(e)); },
   signOut(){ ready = false; this.U.signOut(this.auth); }
 };
 function gate(msg, btn, fn, showOut){
@@ -768,6 +792,7 @@ function start(){
 // Hoeveel erbij komt als dit product al op de lijst staat; null als de eenheden niet te combineren zijn.
 function delta(ex, a){ const eu = ex.unit || ""; return a && a.explicit ? convert(a.qty, a.unit || "", eu) : stepOf(eu); }
 function addItem(rawName, a, extra, quiet){
+  return bulk(() => {
   a = a || {}; extra = extra || {};
   const k = keyOf(rawName); if (!k) return;
   const p = product(k), name = (p && p.name) || cap(rawName), cat = extra.cat || (p && p.cat) || guessCat(rawName);
@@ -790,7 +815,8 @@ function addItem(rawName, a, extra, quiet){
     if (!quiet && !p && cat === "overig") toast(name + " staat bij Overig", "Categorie kiezen", () => openCard("product", id));
   }
   DB.set("products", k, {name, cat, n:((S.products[k] && S.products[k].n) || 0) + 1, last:Date.now(), ...(a.explicit && a.unit ? {unit:a.unit, dq:a.qty} : {})});
-  flashKey = id; setTimeout(render, 0);
+  setTimeout(() => { flashKey = id; render(); }, 0);
+  });
 }
 function removeItem(k){
   const old = S.items[k]; if (!old) return;
@@ -804,12 +830,11 @@ function step(k, d){
 }
 function toggle(k, quiet){
   const it = S.items[k]; if (!it) return;
-  DB.set("items", k, {checked:!it.checked, checkedAt:Date.now(), checkedBy:me()});
-  recordBuy(k, it, !!it.checked);
-
+  bulk(() => { DB.set("items", k, {checked:!it.checked, checkedAt:Date.now(), checkedBy:me()}); recordBuy(k, it, !!it.checked); });
   if (!quiet) try { navigator.vibrate && navigator.vibrate(8); } catch {}
 }
 function clearDone(){
+  return bulk(() => {
   const done = Object.entries(S.items).filter(([, v]) => v.checked); if (!done.length) return;
   // Bewaar het bezoek bij Vorige lijsten; twee keer wissen binnen 3 uur (bv. Lidl en daarna Plus) telt als een bezoek.
   const now = Date.now(), hist = Object.entries(S.history).sort((a, b) => b[1].at - a[1].at), last = hist[0];
@@ -819,13 +844,15 @@ function clearDone(){
   hist.slice(merge ? 10 : 9).forEach(([id]) => DB.del("history", id));
   done.forEach(([k]) => DB.del("items", k));
   toast(nProd(done.length) + " gewist en bewaard bij Vorige lijsten", "Ongedaan maken", () => { done.forEach(([k, v]) => DB.set("items", k, v)); if (prev) DB.set("history", hid, prev); else DB.del("history", hid); });
+  });
 }
-function setList(map){ Object.keys(S.items).forEach(k => { if (!map[k]) DB.del("items", k); }); Object.entries(map).forEach(([k, v]) => DB.set("items", k, v)); }
+// Alleen wat echt verandert wordt weggeschreven, zodat een wijziging van de ander niet wordt overschreven.
+function setList(map){ bulk(() => { Object.keys(S.items).forEach(k => { if (!map[k]) DB.del("items", k); }); Object.entries(map).forEach(([k, v]) => { if (JSON.stringify(S.items[k]) !== JSON.stringify(v)) DB.set("items", k, v); }); }); }
 // Een template of vorige lijst gebruiken: optellen bij de huidige lijst, of als nieuwe lijst klaarzetten.
 function applyPack(label, items, replace){
   items = items || [];
   if (!replace) {
-    items.forEach(i => addItem(i.name, {qty:i.qty || 1, unit:i.unit || "", explicit:true}, {cat:i.cat, note:i.note, store:i.store || undefined}, true));
+    bulk(() => items.forEach(i => addItem(i.name, {qty:i.qty || 1, unit:i.unit || "", explicit:true}, {cat:i.cat, note:i.note, store:i.store || undefined}, true)));
     home(); return toast(label + " toegevoegd: " + nProd(items.length));
   }
   // Als nieuwe lijst: alleen de lijsten waar deze producten op horen worden vervangen, de andere blijven staan.
@@ -847,21 +874,19 @@ function parse(t){
   return {name:t, qty:q, unit:u, explicit};
 }
 
-const APP_V = "79";
+const APP_V = "80";
 /* ---------- iconen ---------- */
 const IC = {
   list:"<path d='M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01'/>",
   sort:"<path d='M7 4v16M3.5 16.5 7 20l3.5-3.5M14 6h7M14 12h5M14 18h3'/>",
-  grip:"<path d='M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01' stroke-width='3.2'/>",
   az:"<path d='M4 17l3-10 3 10M5 14h4M14 7h6l-6 10h6'/>",
   chart:"<path d='M4 20V11M10 20V5M16 20v-6M2.5 20h19'/>",
   todo:"<rect x='3.5' y='3.5' width='17' height='17' rx='5'/><path d='m8 12.3 2.8 2.8L16.3 9.4'/>",
-  home:"<path d='M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'/>",
   layers:"<path d='m12 3 9 5-9 5-9-5z'/><path d='m3 13 9 5 9-5'/>",
   more:"<circle cx='5' cy='12' r='1.3'/><circle cx='12' cy='12' r='1.3'/><circle cx='19' cy='12' r='1.3'/>",
   cart:"<path d='M3 4h2.2l2.3 10.5h10.3L20 7H6.4'/><circle cx='9' cy='19' r='1.3'/><circle cx='17' cy='19' r='1.3'/>",
   chevR:"<path d='m9 5 7 7-7 7'/>", chevL:"<path d='m15 5-7 7 7 7'/>",
-  up:"<path d='m6 14 6-6 6 6'/>", down:"<path d='m6 10 6 6 6-6'/>",
+  down:"<path d='m6 10 6 6 6-6'/>",
   plus:"<path d='M12 5v14M5 12h14'/>",
   vol:"<path d='M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z'/><path d='M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11'/>",
   mute:"<path d='M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z'/><path d='M16 10l5 5M21 10l-5 5'/>", minus:"<path d='M5 12h14'/>",
@@ -871,7 +896,7 @@ const IC = {
   clock:"<circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/>",
   share:"<path d='M12 15V3M8 7l4-4 4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7'/>",
   grip:"<path d='M5 8h14M5 12h14M5 16h14'/>",
-  chevD:"<path d='m7 10 5 5 5-5'/>", eye:"<path d='M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z'/><circle cx='12' cy='12' r='3'/>", nofind:"<circle cx='11' cy='11' r='6.5'/><path d='m20 20-4.3-4.3M8.5 8.5l5 5M13.5 8.5l-5 5'/>", tag:"<path d='M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z'/><circle cx='8' cy='8' r='1.4'/>", edit:"<path d='M4 20h4L19 9l-4-4L4 16z'/>",
+  eye:"<path d='M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z'/><circle cx='12' cy='12' r='3'/>", nofind:"<circle cx='11' cy='11' r='6.5'/><path d='m20 20-4.3-4.3M8.5 8.5l5 5M13.5 8.5l-5 5'/>", tag:"<path d='M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z'/><circle cx='8' cy='8' r='1.4'/>", edit:"<path d='M4 20h4L19 9l-4-4L4 16z'/>",
   sliders:"<path d='M4 7h10M18 7h2M4 17h2M10 17h10'/><circle cx='16' cy='7' r='2'/><circle cx='8' cy='17' r='2'/>"
 };
 const ico = n => "<svg class='i' viewBox='0 0 24 24' aria-hidden='true'>" + IC[n] + "</svg>";
@@ -887,7 +912,7 @@ try { mq.addEventListener("change", applyTheme); } catch {}
 
 /* ---------- navigatie ---------- */
 const TABS = [["lijst", "Lijst", "list"], ["todo", "Todo", "todo"], ["templates", "Templates", "layers"], ["meer", "Meer", "more"]];
-const PARENT = {inzicht:"meer", schappen:"instellingen", schap:"schappen", ding:"lijst", lijsten:"lijst", winkels:"meer", "vorige-lijsten":"meer", instellingen:"meer", looproute:"lijsten", template:"templates", bezoek:"vorige-lijsten", product:"lijst"};
+const PARENT = {inzicht:"meer", producten:"meer", schappen:"instellingen", schap:"schappen", ding:"lijst", lijsten:"lijst", winkels:"meer", "vorige-lijsten":"meer", instellingen:"meer", looproute:"lijsten", template:"templates", bezoek:"vorige-lijsten", product:"lijst"};
 const NEEDS = {schap:1, ding:1, looproute:1, template:1, bezoek:1, product:1};
 const PAGES = {}, args = {}, scrolls = {};
 let route = null, depth = 0, navDir = "", tick = {k:"", t:0};
@@ -930,7 +955,6 @@ function onRoute(){
 
 /* ---------- bouwstenen ---------- */
 const nProd = n => n + (n === 1 ? " product" : " producten");
-const byName = (a, b) => a.name.localeCompare(b.name);
 const catHead = (c, right) => "<h3 class='ch'><span class='em'>" + CAT[c].ico + "</span>" + esc(CAT[c].name) + (right ? "<span class='n'>" + right + "</span>" : "") + "</h3>";
 const empty = (icon, title, text) => "<div class='empty'><div class='eb'>" + ico(icon) + "</div><h2>" + esc(title) + "</h2><p>" + esc(text) + "</p></div>";
 const navCell = (to, arg, title, sub, icon) => "<button class='cell' data-a='nav' data-k='" + to + "'" + (arg !== undefined ? " data-arg='" + esc(arg) + "'" : "") + ">" + (icon ? ico(icon) : "") + "<span class='grow'><span class='ct'>" + title + "</span>" + (sub ? "<span class='cs'>" + sub + "</span>" : "") + "</span>" + ico("chevR") + "</button>";
@@ -954,7 +978,7 @@ function renderSug(){
   if (route !== "lijst" || document.activeElement !== inp) { box.hidden = true; return; }
   const arg = parse(inp.value), name = arg.name, k = keyOf(name);
   sugArg = arg; sugRows = []; enterIdx = -1;
-  const xl = shopAdd || curList();
+  const xl = addList();
   if (isX(xl)) {
     const known = Object.entries((S.xlists[xl] && S.xlists[xl].known) || {}), on = key => { const it = S.xitems[xl + "|" + key]; return it && !it.checked ? it : null; };
     if (!k) {
@@ -995,12 +1019,12 @@ function renderSug(){
 }
 function pick(i){
   const r = sugRows[i]; if (!r) return;
-  const c = shopAdd || curList();
+  const c = addList();
   if (isX(c)) xadd(r.name, sugArg);
   else {
     const st = c === "boodschappen" ? "" : c.slice(2);
     addItem(r.name, sugArg, {...(r.isNew ? {cat:r.cat} : {}), store:st});
-    // Toevoegen op een winkellijst onthoudt die winkel voor dit product (voor Bijna op, koopritme en templates).
+    // Toevoegen op een winkellijst onthoudt die winkel voor dit product (voor Inzicht en templates).
     if (st) { const k = keyOf(r.name), p = product(k); DB.set("products", k, {name:(p && p.name) || cap(r.name), cat:(p && p.cat) || r.cat || guessCat(r.name), store:st}); }
   }
   const inp = $("q"); inp.value = ""; inp.focus(); renderSug();
@@ -1010,6 +1034,8 @@ function pick(i){
    Een plusknop rechtsonder opent het invoerveld bovenin, met de winkels van de ronde om te kiezen waar het bij hoort.
    Standaard de winkel waar je nu bent. De ronde loopt gewoon door. */
 let shopAdd = null;
+// De lijst waar het invoerveld nu op toevoegt: tijdens winkelen de gekozen halte ("x:<id>" is een losse lijst), anders de open lijst.
+const addList = () => shopAdd ? (shopAdd.startsWith("x:") ? shopAdd.slice(2) : shopAdd) : curList();
 function shopAddOpen(){
   const stops = tourStops(); if (!stops.length) return;
   const cs = curStop(stops); shopAdd = (cs || stops[0]).key;
@@ -1067,16 +1093,16 @@ const cartNote = n => "<div class='cartnote'><span class='grow'>" + nProd(n) + "
 const isX = c => c !== "boodschappen" && !String(c).startsWith("s:");
 // De lijst Boodschappen is optioneel (Instellingen). Staat hij uit, dan komt alles zonder vaste winkel op de lijst van de standaardwinkel.
 const useBs = () => !!(S.state.cfg && S.state.cfg.useBs);
-const defStore = () => { const d = S.state.cfg && S.state.cfg.def; return d && storeList().some(s => s.id === d) ? d : "standaard"; };
+const defStore = () => { const d = S.state.cfg && S.state.cfg.def; return d && storeIds().has(d) ? d : "standaard"; };
 const homeList = () => useBs() ? "boodschappen" : "s:" + defStore();
 const curList = () => { const c = pref.get("list", "") || homeList(); if (c === "boodschappen") return useBs() ? c : homeList(); if (c.startsWith("s:")) return storeList().some(s => "s:" + s.id === c) ? c : homeList(); return S.xlists[c] ? c : homeList(); };
-const listOf = (k, v) => { const s = v.store || ""; return s && storeList().some(x => x.id === s) ? s : useBs() ? "" : defStore(); };
+const listOf = (k, v) => { const s = v.store || ""; return s && storeIds().has(s) ? s : useBs() ? "" : defStore(); };
 const prodList = k => listOf(k, {store:(S.products[k] && S.products[k].store) || ""});
-const listEntries = c => { const sid = c === "boodschappen" ? "" : c.slice(2); return Object.entries(S.items).filter(([k, v]) => listOf(k, v) === sid).sort((a, b) => a[1].name.localeCompare(b[1].name)); };
+const listEntries = c => { const sid = c === "boodschappen" ? "" : c.slice(2); return Object.entries(S.items).filter(([k, v]) => listOf(k, v) === sid).sort(byName1); };
 const listName = c => c === "boodschappen" ? "Boodschappen" : c.startsWith("s:") ? storeName(c.slice(2)) : (S.xlists[c] || {}).name || "";
-const xOf = l => Object.entries(S.xitems).filter(([, v]) => v.list === l).sort((a, b) => a[1].name.localeCompare(b[1].name));
+const xOf = l => Object.entries(S.xitems).filter(([, v]) => v.list === l).sort(byName1);
 function xadd(rawName, a){
-  const l = curList(), key = keyOf(rawName); if (!key || l === "boodschappen") return;
+  const l = addList(), key = keyOf(rawName); if (!key || !S.xlists[l]) return;
   const id = l + "|" + key, ex = S.xitems[id], known = (S.xlists[l] && S.xlists[l].known) || {}, name = known[key] || cap(rawName);
   if (ex && !ex.checked) {
     const d = a && a.explicit ? convert(a.qty, a.unit || "", ex.unit || "") : stepOf(ex.unit);
@@ -1108,7 +1134,7 @@ function renderX(l, shop, cur){
 }
 // Lijstkeuze: icoon rechtsboven, opent een klein menu met alle lijsten.
 const openCount = id => (isX(id) ? xOf(id) : listEntries(id)).filter(([, v]) => !v.checked).length;
-const allLists = () => (useBs() ? [["boodschappen", "Boodschappen"]] : []).concat(storeList().map(s => ["s:" + s.id, s.name]), Object.entries(S.xlists).sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([id, l]) => [id, l.name]));
+const allLists = () => (useBs() ? [["boodschappen", "Boodschappen"]] : []).concat(storeList().map(s => ["s:" + s.id, s.name]), Object.entries(S.xlists).sort(byName1).map(([id, l]) => [id, l.name]));
 function popHtml(){
   const cur = curList();
   return "<div class='pop' role='menu'>" + allLists().map(([id, n]) => { const c = openCount(id); return "<button class='popi" + (id === cur ? " on" : "") + "' data-a='setlist' data-k='" + esc(id) + "' role='menuitemradio' aria-checked='" + (id === cur) + "'><span class='pc'>" + (id === cur ? ico("check") : "") + "</span>" + (id.startsWith("s:") ? logoHtml(n, (storeList().find(s => "s:" + s.id === id) || {}).logo, 22) : "<span class='lg lgnone' style='width:22px;height:22px'>" + ico("list") + "</span>") + "<span class='grow'>" + esc(n) + "</span>" + (c ? "<span class='pn'>" + c + "</span>" : "") + "</button>"; }).join("") +
@@ -1266,7 +1292,7 @@ const eyeBtn = () => { const t = S.state.tour || {}; return t.active && t.by && 
 let watchSeen = null, watchTimer = 0, flashQ = [], flashBusy = false;
 const soundBtn = () => "<button class='ibb' data-a='wsound' aria-label='" + (soundOn() ? "Scangeluid uit" : "Scangeluid aan") + "' aria-pressed='" + soundOn() + "'>" + ico(soundOn() ? "vol" : "mute") + "</button>";
 function setWatch(on, quiet){
-  if (on) audioCtx();
+  if (on) audioCtx(); else if (actx && actx.state === "running") actx.suspend().catch(() => {}); // niet meekijken: geluid kost dan ook geen accu
   if (document.body.classList.contains("watch") === on) return;
   if (on) setShop(false, true);
   document.body.classList.toggle("watch", on);
@@ -1280,6 +1306,12 @@ function wrow(v, right, cls){
   const bd = badge(v);
   return "<div class='wrow" + (cls ? " " + cls : "") + "'>" + (cls === "in" ? "<span class='wc'>" + ico("check") + "</span>" : "") + "<span class='grow'><span class='nm'>" + esc(v.name) + "</span>" + (v.note ? "<span class='nt'>" + esc(v.note) + "</span>" : "") + "</span>" + (bd ? "<span class='qty'>" + bd + "</span>" : "") + (right || "") + "</div>";
 }
+// Wat er sinds de vorige keer tekenen in het karretje is gegaan, groot laten zien. Komen er veel tegelijk binnen
+// (bv. na even geen bereik), dan een samenvattende kaart in plaats van een lange rij.
+function noteFresh(done){
+  if (watchSeen) { const fresh = done.filter(([k]) => !watchSeen.has(k)).reverse().map(e => e[1]); if (fresh.length >= 3) flashQ.push({multi:fresh}); else fresh.forEach(v => flashQ.push(v)); }
+  watchSeen = new Set(done.map(([k]) => k)); runFlash();
+}
 function renderWatch(cur){
   if (tourOn()) return renderWatchTour();
   const all = isX(cur) ? xOf(cur) : listEntries(cur);
@@ -1288,14 +1320,7 @@ function renderWatch(cur){
   const name = listName(cur);
   $("progWrap").hidden = !all.length;
   $("prog").style.width = all.length ? (100 * done.length / all.length) + "%" : "0";
-  // nieuw in het karretje sinds de vorige keer tekenen: groot laten zien
-  const keys = new Set(done.map(([k]) => k));
-  if (watchSeen) {
-    const fresh = done.filter(([k]) => !watchSeen.has(k)).reverse().map(e => e[1]);
-    // Komen er veel tegelijk binnen (bv. na even geen bereik), dan een samenvattende kaart in plaats van een lange rij.
-    if (fresh.length >= 3) flashQ.push({multi:fresh}); else fresh.forEach(v => flashQ.push(v));
-  }
-  watchSeen = keys; runFlash();
+  noteFresh(done);
   let h = "";
   const last = done[0] && done[0][1].checkedAt ? done[0][1] : null;
   if (!all.length) h += empty("eye", "Nog niets op de lijst", "Zodra er iets op " + name + " staat, kun je hier meekijken.");
@@ -1311,9 +1336,7 @@ function renderWatchTour(){
   const done = all.filter(([, v]) => v.checked).sort((a, b) => (b[1].checkedAt || 0) - (a[1].checkedAt || 0));
   $("progWrap").hidden = !all.length;
   $("prog").style.width = all.length ? (100 * done.length / all.length) + "%" : "0";
-  const keys = new Set(done.map(([k]) => k));
-  if (watchSeen) { const fresh = done.filter(([k]) => !watchSeen.has(k)).reverse().map(e => e[1]); if (fresh.length >= 3) flashQ.push({multi:fresh}); else fresh.forEach(v => flashQ.push(v)); }
-  watchSeen = keys; runFlash();
+  noteFresh(done);
   const last = done[0] && done[0][1].checkedAt ? done[0][1] : null, by = S.state.tour.by;
   let h = "<div class='route'>" + stops.map((s, i) => {
     const open = s.entries.filter(([, v]) => !v.checked && !v.missing).length, d = s.entries.filter(([, v]) => v.checked).length;
@@ -1412,7 +1435,7 @@ function renderList(){
 
 /* ---------- pagina's ---------- */
 PAGES.templates = () => {
-  const ts = Object.entries(S.templates).sort((a, b) => a[1].name.localeCompare(b[1].name)), cur = curList(), mine = isX(cur) ? [] : listEntries(cur), n = mine.length, ln = listName(cur);
+  const ts = Object.entries(S.templates).sort(byName1), cur = curList(), mine = isX(cur) ? [] : listEntries(cur), n = mine.length, ln = listName(cur);
   let h = "<div class='pagecol'><div>" + (ts.length ? "<div class='group'>" + ts.map(([id, t]) => navCell("template", id, esc(t.name), nProd((t.items || []).length) + (storeName(t.store) ? " · " + esc(storeName(t.store)) : ""))).join("") + "</div>" : empty("layers", "Nog geen templates", "Maak hieronder een nieuwe template, of bewaar je huidige lijst als template.")) + "</div><div class='pbottom'>";
   h += "<hr class='sep'><h3 class='ch'>Nieuwe template</h3><div class='line'><input class='field' id='tNew' placeholder='Naam, bv. Gourmet' enterkeyhint='done' autocapitalize='sentences' data-enter='tnew'><button class='btn fixw' data-a='tnew'>Maken</button></div><p class='hint'>Begint leeg. Daarna voeg je de producten toe.</p>";
   h += "<h3 class='ch'>Lijst " + esc(ln) + " bewaren als template</h3>" + (n ? "<div class='line'><input class='field' id='tName' placeholder='Naam, bv. Weekmenu' enterkeyhint='done' autocapitalize='sentences' data-enter='tsave'><button class='btn fixw' data-a='tsave'>Bewaren</button></div>" + "<p class='hint'>Op de lijst " + esc(ln) + ": " + nProd(n) + ". De winkel per product gaat mee.</p>" : "<p class='hint'>" + (isX(cur) ? "Templates werken met winkellijsten. Open eerst een winkellijst." : "Zet eerst producten op de lijst " + esc(ln) + ".") + "</p>") + "</div></div>";
@@ -1504,7 +1527,7 @@ PAGES.instellingen = () => {
     pushHtml() +
     "<h3 class='ch'>Lijsten</h3><div class='group'>" + navCell("schappen", undefined, "Schappen", CATS.length + " schappen", "tag") +
     "<div class='cell'><span class='grow'><span class='ct'>Lijst Boodschappen</span><span class='cs'>Voor als de winkel niet uitmaakt</span></span><button class='sw" + (useBs() ? " on" : "") + "' data-a='usebs' role='switch' aria-checked='" + useBs() + "' aria-label='Lijst Boodschappen gebruiken'><i></i></button></div>" +
-    (useBs() ? "" : "<label class='cell'><span class='grow'><span class='ct'>Zonder vaste winkel naar</span><span class='cs'>Bv. via Bijna op of een template</span></span><select id='defSel'>" + storeList().map(s => "<option value='" + esc(s.id) + "'" + (s.id === defStore() ? " selected" : "") + ">" + esc(s.name) + "</option>").join("") + "</select>" + ico("down") + "</label>") + "</div>" +
+    (useBs() ? "" : "<label class='cell'><span class='grow'><span class='ct'>Zonder vaste winkel naar</span><span class='cs'>Bv. via Inzicht of een template</span></span><select id='defSel'>" + storeList().map(s => "<option value='" + esc(s.id) + "'" + (s.id === defStore() ? " selected" : "") + ">" + esc(s.name) + "</option>").join("") + "</select>" + ico("down") + "</label>") + "</div>" +
     "<h3 class='ch'>Account</h3><div class='group'>" + (user
       ? "<div class='cell'><span class='grow'>Naam</span><span class='qty'>" + esc(user.displayName || "") + "</span></div><div class='cell'><span class='grow'>E-mail</span><span class='qty'>" + esc(user.email || "") + "</span></div>"
       : "<div class='cell'><span class='grow'><span class='ct'>Demomodus</span><span class='cs'>Niet gekoppeld, alles staat alleen in deze browser</span></span></div>") + "</div>" +
@@ -1524,7 +1547,7 @@ PAGES.ding = () => {
     "<div class='group'><button class='cell danger' data-a='xdel'" + ka + ">Van lijst halen</button></div>"};
 };
 PAGES.lijsten = () => {
-  const ls = Object.entries(S.xlists).sort((a, b) => a[1].name.localeCompare(b[1].name)), sl = storeList();
+  const ls = Object.entries(S.xlists).sort(byName1), sl = storeList();
   return {title:"Lijsten en winkels", html:
     "<p class='lead'>Elke winkel heeft een eigen lijst met het logo van de winkel. Losse lijsten zijn voor de rest, met een eigen naam.</p>" +
     "<h3 class='ch'>Winkels</h3><div class='group'>" + sl.map(s => { const n = listEntries("s:" + s.id).filter(([, v]) => !v.checked).length; return "<button class='cell' data-a='nav' data-k='looproute' data-arg='" + esc(s.id) + "'>" + logoHtml(s.name, s.logo, 30) + "<span class='grow'><span class='ct'>" + esc(s.name) + "</span><span class='cs'>" + (n ? nProd(n) : "leeg") + (s.plain ? " · zonder schappen" : "") + "</span></span>" + ico("chevR") + "</button>"; }).join("") + "</div>" +
@@ -1571,7 +1594,7 @@ function leaveRow(row, k, checking, fn){
 }
 let lastPageKey = "";
 function render(force){
-  if (!ready || !route || dragLock) return;
+  if (!ready || !route || dragLock || bulkN) return;
   rebuildCats();
   if (hold > 0) { pending = true; return; }
   const isList = route === "lijst";
@@ -1622,7 +1645,7 @@ function toast(msg, act, fn){
   clearTimeout(toastTimer);
   const host = $("toastHost");
   host.innerHTML = "<div class='toast' role='status'><span>" + esc(msg) + "</span>" + (act ? "<button>" + esc(act) + "</button>" : "") + "</div>";
-  if (act) host.querySelector("button").onclick = e => { e.stopPropagation(); toastHide(); fn(); };
+  if (act) host.querySelector("button").onclick = e => { e.stopPropagation(); toastHide(); act === "Ongedaan maken" ? bulk(fn) : fn(); };
   document.body.classList.add("toasting");
   toastTimer = setTimeout(toastHide, act ? 5000 : 2400);
 }
@@ -1645,10 +1668,10 @@ const ACT = {
   xaddq:(k, t) => DB.inc("xitems", k, "qty", +t.dataset.d),
   xunit:(k, t) => { const it = S.xitems[k], u = t.dataset.u, from = it.unit || ""; if (u === from) return; const c = convert(it.qty || 1, from, u); DB.set("xitems", k, {unit:u, qty:c === null ? defQty(u) : c}); },
   xdel:k => { back(); xremove(k); },
-  xquick:k => { const l = S.xlists[curList()], n = l && l.known && l.known[k]; if (n) xadd(n); $("q").focus(); },
+  xquick:k => { const l = S.xlists[addList()], n = l && l.known && l.known[k]; if (n) xadd(n); $("q").focus(); },
   xclear:() => {
     const done = xOf(curList()).filter(([, v]) => v.checked); if (!done.length) return;
-    done.forEach(([k]) => DB.del("xitems", k));
+    bulk(() => done.forEach(([k]) => DB.del("xitems", k)));
     toast(nProd(done.length) + " gewist", "Ongedaan maken", () => done.forEach(([k, v]) => DB.set("xitems", k, v)));
   },
   catadd:() => {
@@ -1694,7 +1717,7 @@ const ACT = {
   },
   ldel:k => {
     const old = S.xlists[k], items = xOf(k); if (!old) return;
-    DB.del("xlists", k); items.forEach(([id]) => DB.del("xitems", id)); render(true);
+    bulk(() => { DB.del("xlists", k); items.forEach(([id]) => DB.del("xitems", id)); });
     toast("Lijst " + old.name + " verwijderd", "Ongedaan maken", () => { DB.set("xlists", k, old); items.forEach(([id, v]) => DB.set("xitems", id, v)); });
   },
   rowtap:k => { const it = S.items[k]; if (!it) return; if (document.body.classList.contains("shop")) ACT.toggle(k); else openCard("product", k); },
@@ -1738,7 +1761,7 @@ const ACT = {
     const it = S.items[openId(k)]; toast(p.name + " staat op de lijst " + listName(it && listOf(k, it) ? "s:" + listOf(k, it) : "boodschappen"), "Ongedaan maken", () => { const oid = openId(k); if (oid) DB.del("items", oid); render(true); });
   },
   iaddall:() => {
-    const ks = soonList(1).filter(r => !onList(r.k)).map(r => r.k); ks.forEach(k => addItem(product(k).name, undefined, {}, true)); render(true);
+    const ks = soonList(1).filter(r => !onList(r.k)).map(r => r.k); bulk(() => ks.forEach(k => addItem(product(k).name, undefined, {}, true)));
     toast(nProd(ks.length) + " op de lijsten gezet", "Ongedaan maken", () => { ks.forEach(k => { const oid = openId(k); if (oid) DB.del("items", oid); }); render(true); });
   },
   istat:k => openCard("istat", k),
@@ -1764,7 +1787,6 @@ const ACT = {
     closeCard(); DB.del("products", k); its.forEach(([id]) => DB.del("items", id)); render(true);
     toast(p.name + (CATALOG[k] ? ": gegevens gewist" : " vergeten"), "Ongedaan maken", () => { if (old) DB.set("products", k, old); its.forEach(([id, v]) => DB.set("items", id, v)); render(true); });
   },
-  pfilter:() => {},
   shop:() => {
     if (document.body.classList.contains("shop")) { setShop(false); return; }
     if (tourOn()) {
@@ -1782,10 +1804,10 @@ const ACT = {
     if (!startSel.length) return;
     if (startMode === "edit") { const single = S.state.tour && S.state.tour.single; DB.set("state", "tour", single ? {stops:startSel.slice(), at:Date.now()} : {stops:startSel.slice(), route:startSel.slice(), at:Date.now()}); closeModal(); render(true); toast("Winkelronde aangepast"); return; }
     if (startMode === "stale") finishNow(true);
-    if (startMode !== "edit") { const full = startSel.filter(k => tourStops([k]).some(s => s.entries.some(([, v]) => !v.checked))); if (full.length) startSel = full; }
+    { const full = startSel.filter(k => tourStops([k]).some(s => s.entries.some(([, v]) => !v.checked))); if (full.length) startSel = full; }
     const keep = (S.state.tour && (S.state.tour.route || S.state.tour.stops)) || [];
     notifyTour(startSel);
-    DB.set("state", "tour", only === true ? {stops:startSel.slice(), route:keep, single:true, active:true, by:me(), mail:(typeof user !== "undefined" && user && user.email) || "", at:Date.now(), asked:[], herinnerd:false} : {stops:startSel.slice(), route:startSel.slice(), single:false, active:true, by:me(), mail:(typeof user !== "undefined" && user && user.email) || "", at:Date.now(), asked:[], herinnerd:false});
+    DB.set("state", "tour", only === true ? {stops:startSel.slice(), route:keep, single:true, active:true, by:me(), mail:(user && user.email) || "", at:Date.now(), asked:[], herinnerd:false} : {stops:startSel.slice(), route:startSel.slice(), single:false, active:true, by:me(), mail:(user && user.email) || "", at:Date.now(), asked:[], herinnerd:false});
     closeModal(); watchSeen = null; setShop(true); window.scrollTo(0, 0); toast("Tik om af te vinken, veeg opzij voor meer opties");
   },
   share:() => {
@@ -1946,7 +1968,7 @@ function restPicker(rest){
 // Aangevinkte producten uit de keuzelijst alsnog als gekocht afvinken (telt ook mee voor Inzicht).
 function applyPicked(){
   const picked = [...document.querySelectorAll(".rp input:checked")].map(i => [i.dataset.rk, !!i.dataset.rx]);
-  picked.forEach(([k, x]) => { const it = (x ? S.xitems : S.items)[k]; if (it && !it.checked) (x ? xtoggle : toggle)(k, true); });
+  bulk(() => picked.forEach(([k, x]) => { const it = (x ? S.xitems : S.items)[k]; if (it && !it.checked) (x ? xtoggle : toggle)(k, true); }));
   return picked.length;
 }
 // Een ronde die 2 uur stilligt, rondt de app vanzelf af. Wat niet was afgevinkt, blijft op de lijst;
@@ -2077,15 +2099,22 @@ const pushKan = () => DB === Fire && "serviceWorker" in navigator && "PushManage
 const b64u = s => { const t = s.replace(/-/g, "+").replace(/_/g, "/"), b = atob(t + "=".repeat((4 - t.length % 4) % 4)); return Uint8Array.from(b, c => c.charCodeAt(0)); };
 async function pushCheck(){
   if (!pushKan()) return;
-  try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); const was = pushOn; pushOn = !!sub && Notification.permission === "granted"; if (was !== pushOn && route === "instellingen") render(true); } catch {}
+  try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); const was = pushOn; pushOn = !!sub && Notification.permission === "granted"; if (was !== pushOn && route === "instellingen") render(true);
+    if (pushOn && (pref.get("pushEp", "") !== sub.endpoint || Date.now() - (+pref.get("pushAt", 0) || 0) > DAY)) await pushSave(sub); } catch {}
+}
+// Het adres van dit apparaat vastleggen. Ook een keer per dag bij het openen: de pushdienst kan het adres wijzigen,
+// en dan kwamen er stilletjes geen meldingen meer aan.
+async function pushSave(sub){
+  const j = sub.toJSON(); if (!user || !j.keys) return;
+  await Fire.F.setDoc(Fire.F.doc(Fire.db, "push", devId()), {email:user.email || "", naam:me(), endpoint:j.endpoint, p256dh:j.keys.p256dh, auth:j.keys.auth, apparaat:navigator.userAgent.slice(0, 120), at:Date.now(), winkel:prefOn("pushWinkel"), todo:prefOn("pushTodo")});
+  pref.set("pushAt", String(Date.now())); pref.set("pushEp", j.endpoint);
 }
 async function pushAan(){
   if (!pushKan()) throw new Error("Meldingen werken alleen in de geinstalleerde app");
   if ((await Notification.requestPermission()) !== "granted") throw new Error("Meldingen staan uit voor deze app in de instellingen van je telefoon");
   const reg = await navigator.serviceWorker.ready;
   const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64u(VAPID_PUBLIC)});
-  const j = sub.toJSON();
-  await Fire.F.setDoc(Fire.F.doc(Fire.db, "push", devId()), {email:(user && user.email) || "", naam:me(), endpoint:j.endpoint, p256dh:j.keys.p256dh, auth:j.keys.auth, apparaat:navigator.userAgent.slice(0, 120), at:Date.now(), winkel:prefOn("pushWinkel"), todo:prefOn("pushTodo")});
+  await pushSave(sub);
   pushOn = true; toast("Meldingen staan aan op dit apparaat");
 }
 async function pushOff(){
@@ -2095,7 +2124,7 @@ async function pushOff(){
   pushOn = false; toast("Meldingen staan uit op dit apparaat");
 }
 async function pushApi(body){
-  const r = await fetch("api/push", {method:"POST", headers:{"Content-Type":"application/json", Authorization:"Bearer " + await user.getIdToken()}, body:JSON.stringify(body)});
+  const r = await fetch("api/push", {method:"POST", headers:{"Content-Type":"application/json", Authorization:"Bearer " + await user.getIdToken()}, body:JSON.stringify(body), keepalive:true});
   let j = {}; try { j = await r.json(); } catch {}
   if (!r.ok) throw new Error(j.fout ? "Melding: " + j.fout : "Melding versturen lukte niet");
   return j;
@@ -2151,8 +2180,8 @@ const navOk = () => !tReorder && (route === "lijst" || (route === "todo" && todo
 // Alleen transform en opacity veranderen (GPU), bijgewerkt per frame, zodat het vloeiend blijft.
 (() => {
   let x0 = 0, y0 = 0, t0 = 0, lock = null, on = false, dx = 0, raf = 0, busy = false;
-  let gh = null, ghSide = 0, ghKey = null, tg = null;
-  const m = () => NAV().m, h1 = () => $("barIn").querySelector("h1");
+  let gh = null, ghSide = 0, ghKey = null;
+  const m = () => NAV().m;
   const ok = e => !busy && navOk() && !$("modalHost").firstChild && !popOpen() && !psheet &&
     !e.target.closest("input,select,textarea,.hscroll,#tabs,#top,#toastHost,#popHost,#modalHost") && !((c => c && c.scrollWidth > c.clientWidth + 2)(e.target.closest(".chips")));
   const lists = () => { const N = NAV(); return [N.keys, N.keys.indexOf(N.cur)]; };
@@ -2160,23 +2189,21 @@ const navOk = () => !tReorder && (route === "lijst" || (route === "todo" && todo
   const snap = k => {
     const N = NAV(), cur = N.get(), y = scrollY;
     N.set(k); render(true);
-    const html = m().innerHTML, title = h1() ? h1().innerHTML : "", f = firstVis(m()), off = f ? f.getBoundingClientRect().top + scrollY : 0;
+    const html = m().innerHTML, f = firstVis(m()), off = f ? f.getBoundingClientRect().top + scrollY : 0;
     N.set(cur); render(true); scrollTo(0, y);
-    return [html, title, off];
+    return [html, off];
   };
   const firstVis = root => [...root.querySelectorAll(NAV().sel)].find(el => el.offsetHeight > 0 && !el.closest(".ghost") === !root.classList.contains("ghost"));
-  const clearGhost = () => { if (gh) gh.remove(); if (tg) tg.remove(); gh = tg = null; ghKey = null; ghSide = 0; };
+  const clearGhost = () => { if (gh) gh.remove(); gh = null; ghKey = null; ghSide = 0; };
   const ghost = (k, side) => {
     if (k === ghKey && side === ghSide) return;
     clearGhost(); if (!k) return;
-    const [html, title, off] = snap(k), L = m();
+    const [html, off] = snap(k), L = m();
     gh = document.createElement("div"); gh.className = "ghost"; gh.setAttribute("aria-hidden", "true"); gh.innerHTML = html;
     gh.style.top = scrollY + "px"; gh.style.left = (side * innerWidth) + "px"; gh.style.width = L.offsetWidth + "px";
     L.appendChild(gh);
     // Precies dezelfde hoogte als de echte lijst straks, zodat er bij het loslaten niets verspringt.
     const f = firstVis(gh); if (f) gh.style.top = (parseFloat(gh.style.top) + off - f.getBoundingClientRect().top) + "px";
-    const t = h1();
-    void title;
     ghKey = k; ghSide = side;
   };
   // Bovenin draait de logostrook mee met de veeg: positie = huidige lijst plus het geveegde deel.
@@ -2223,7 +2250,6 @@ const navOk = () => !tReorder && (route === "lijst" || (route === "todo" && todo
     const n = (Math.abs(dx) > W * .3 || fast) ? i + (dx < 0 ? 1 : -1) : i;
     swallowUntil = Date.now() + 350;
     busy = true;
-    const t = h1();
     if (n === i || n < 0 || n >= ls.length || !gh) {
       STRIP.to(i, 240);
       await anim(el, "translate3d(0,0,0)", null, 240);
@@ -2252,20 +2278,22 @@ function drawCard(force){
   const c = document.querySelector(".mcard.sheet"); if (!c || !psheet) return;
   const P = PAGES[psheet](); if (!P.html) return closeCard();
   const ae = document.activeElement;
-  if (!force && ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA") && c.contains(ae)) { const h = c.querySelector(".shh h2"); if (h) h.textContent = P.title; return; }
-  const b = c.querySelector(".shb"), top = b ? b.scrollTop : 0;
+  if (!force && ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName) && c.contains(ae)) { const h = c.querySelector(".shh h2"); if (h) h.textContent = P.title; return; }
+  const b = c.querySelector(".shb"), top = b ? b.scrollTop : 0, g = c.querySelector(".temo"), gt = g && g.dataset.tab, gy = g ? g.scrollTop : 0;
   c.innerHTML = "<div class='shh'><h2>" + esc(P.title) + "</h2><button class='ib' data-a='sheetclose' aria-label='Sluiten'>" + ico("x") + "</button></div><div class='shb'>" + P.html + "</div>";
   c.querySelector(".shb").scrollTop = top;
+  const g2 = c.querySelector(".temo"); if (g2 && g2.dataset.tab === gt) g2.scrollTop = gy; // emoji-raster blijft staan waar het stond
 }
 function closeCard(fromPop){
   if (!psheet) return;
-  if (typeof tdFlush === "function") tdFlush();
+  tdFlush();
   psheet = null; closeModal();
   if (!fromPop) try { history.back(); } catch {}
 }
 addEventListener("popstate", () => { if (psheet) closeCard(true); });
 function closeModal(){ if (psheet) return closeCard(); const m = $("modalHost").firstChild; if (!m) return; m.classList.add("out"); setTimeout(() => { if ($("modalHost").firstChild === m) $("modalHost").innerHTML = ""; }, 160); }
 function finishNow(silent){
+  return bulk(() => {
   const r = roundStats();
   if (r.l === "tour") {
     // Alles vastleggen zodat Ongedaan maken de ronde precies terugzet, mocht je per ongeluk hebben afgerond.
@@ -2292,6 +2320,7 @@ function finishNow(silent){
   setShop(false, true); window.scrollTo(0, 0);
   if (r.l === "boodschappen") clearDone(); else ACT.xclear();
   render(true);
+  });
 }
 
 /* ---------- vegen in de winkelmodus: opties onthullen ---------- */
@@ -2464,13 +2493,16 @@ const agoTxt = d => { d = Math.floor(d); return d <= 0 ? "vandaag" : d === 1 ? "
 const everyTxt = d => d < 1.5 ? "elke dag" : d >= 6.5 && d < 7.5 ? "elke week" : d >= 13 && d < 15 ? "om de 2 weken" : d >= 28 ? "om de " + Math.round(d / 7) + " weken" : "om de " + Math.round(d) + " dagen";
 const qtyTxt = (q, u) => !q ? "" : u === "g" ? (q >= 1000 ? fmt(q / 1000) + " kg" : Math.round(q) + " g") : u === "ml" ? (q >= 1000 ? fmt(q / 1000) + " l" : Math.round(q) + " ml") : (n => n + (n === 1 ? " stuk" : " stuks"))(Math.max(1, Math.round(q)));
 const dueTxt = r => everyTxt(r.rhythm);
-function predictAll(){ return Object.keys(S.products).map(predict).filter(r => r && product(r.k)); }
+// Per wijziging een keer uitrekenen; na een minuut opnieuw, omdat de tijd doorloopt.
+let paAt = 0;
+const paMemo = memo(() => { paAt = Date.now(); return Object.keys(S.products).map(predict).filter(r => r && product(r.k)); });
+function predictAll(){ if (Date.now() - paAt > 6e4) rev++; return paMemo(); }
 // Wat binnenkort nodig is (vanaf 3 aankopen), los van de winkel.
 function soonList(within){ return predictAll().filter(r => r.n >= 3 && r.days && r.left <= within && !(S.products[r.k].snooze > Date.now())).sort((a, b) => a.left - b.left); }
 // Koopritme-chips op de lijst: wat nu nodig is en nog op geen enkele lijst staat.
 function dueList(){ return soonList(1).filter(r => !onList(r.k)).map(r => ({...product(r.k), r})).slice(0, 6); }
-// Het item-id van dit product op de lijst die nu open staat.
-function curItemId(k){ const c = curList(); if (isX(c)) return null; const sid = c === "boodschappen" ? "" : c.slice(2); return Object.keys(S.items).find(id => pkOf(id) === k && listOf(id, S.items[id]) === sid) || null; }
+// Het item-id van dit product op de lijst waar je nu op toevoegt.
+function curItemId(k){ const c = addList(); if (isX(c)) return null; const sid = c === "boodschappen" ? "" : c.slice(2); return Object.keys(S.items).find(id => pkOf(id) === k && listOf(id, S.items[id]) === sid) || null; }
 function buyCell(k){
   const r = predict(k);
   const sub = !r ? "Nog niet gekocht via de app" : !r.days ? "1 keer gekocht, voorspelling vanaf de tweede keer" : everyTxt(r.rhythm) + " · volgende keer " + leftTxt(r);
@@ -2550,6 +2582,7 @@ PAGES.istat = () => {
 };
 // Twee producten die hetzelfde zijn samenvoegen: aankopen, tellingen, lijst en templates gaan over naar het doel.
 function mergeProducts(s, d){
+  return bulk(() => {
   const src = product(s), dst = product(d), ps = S.products[s] || {}, pd = S.products[d] || {};
   const items = JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(S.items).filter(([id]) => pkOf(id) === s || pkOf(id) === d))));
   const undo = {ps:S.products[s], pd:S.products[d], items, tpl:JSON.parse(JSON.stringify(S.templates))};
@@ -2572,15 +2605,15 @@ function mergeProducts(s, d){
     Object.keys(S.items).filter(id => pkOf(id) === d && !undo.items[id]).forEach(id => DB.del("items", id)); Object.entries(undo.items).forEach(([id, v]) => DB.set("items", id, v));
     Object.entries(undo.tpl).forEach(([id, t]) => DB.set("templates", id, t)); render(true);
   });
+  });
 }
 // Alle producten waar jullie eigen gegevens van hebben: eigen producten en alles wat al eens gebruikt is.
 PAGES.producten = () => {
   const q = keyOf(args.pq || ""), all = Object.keys(S.products).map(k => product(k)).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, "nl"));
-  const shown = all;
   const sub = p => { const r = predict(p.k); return (CATALOG[p.k] ? "" : "Eigen product · ") + (r ? r.n + " keer gekocht" : "nog niet gekocht"); };
   return {title:"Producten", html:"<p class='hint' style='margin-top:0'>Tik op een product om het samen te voegen met een ander product of te vergeten. Handig als je per ongeluk twee namen voor hetzelfde gebruikt, zoals croissantjes en croissants.</p>" +
     "<input id='pq' class='field' type='search' placeholder='Zoek een product' value='" + esc(args.pq || "") + "' autocomplete='off'>" +
-    (shown.length ? "<div class='group' style='margin-top:10px'>" + shown.map(p => "<button class='cell' data-a='pinzicht' data-k='" + esc(p.k) + "'" + (q && !p.k.includes(q) ? " hidden" : "") + "><span class='grow'><span class='ct'>" + esc(p.name) + "</span><span class='cs'>" + esc(sub(p)) + "</span></span>" + ico("chevR") + "</button>").join("") + "</div>" : "<p class='hint'>Niets gevonden.</p>")};
+    (all.length ? "<div class='group' style='margin-top:10px'>" + all.map(p => "<button class='cell' data-a='pinzicht' data-k='" + esc(p.k) + "'" + (q && !p.k.includes(q) ? " hidden" : "") + "><span class='grow'><span class='ct'>" + esc(p.name) + "</span><span class='cs'>" + esc(sub(p)) + "</span></span>" + ico("chevR") + "</button>").join("") + "</div>" : "<p class='hint'>Niets gevonden.</p>")};
 };
 function manageHtml(k){
   const names = [...new Set(Object.keys(CATALOG).concat(Object.keys(S.products)).filter(x => x !== k).map(x => product(x)).filter(Boolean).map(p => p.name))].sort((a, b) => a.localeCompare(b, "nl"));
@@ -2652,7 +2685,7 @@ PAGES.todo = () => {
   if (!todoLists().length) {
     // Eerste keer: alvast een lijst klaarzetten.
     if (ready && !pref.get("todoInit", "")) { pref.set("todoInit", "1"); newTodoList("Todo"); }
-    return {title:"Todo", html:"<div class='empty'><p><b>Nog geen todo-lijsten</b>Maak er een via de knop rechtsboven.</p></div>", act:"<button class='ibb' data-a='tnew' aria-label='Nieuwe lijst'>" + ico("plus") + "</button>"};
+    return {title:"Todo", html:"<div class='empty'><p><b>Nog geen todo-lijsten</b>Maak er een via de knop rechtsboven.</p></div>", act:"<button class='ibb' data-a='tlnew' aria-label='Nieuwe lijst'>" + ico("plus") + "</button>"};
   }
   const id = curTodo(), l = S.todolists[id], all = todoItems(id);
   const open = all.filter(([, t]) => !t.done).sort((a, b) => tOrd(a[1]) - tOrd(b[1])), sorting = tReorder === id && open.length > 1;
@@ -2678,7 +2711,7 @@ function todoPopHtml(){
   const cur = curTodo();
   return "<div class='pop' role='menu'>" + todoLists().map(l => { const n = todoItems(l.id).filter(([, t]) => !t.done).length;
     return "<button class='popi" + (l.id === cur ? " on" : "") + "' data-a='settodo' data-k='" + esc(l.id) + "' role='menuitemradio' aria-checked='" + (l.id === cur) + "'><span class='pc'>" + todoIcon(l, 28) + "</span><span class='grow'>" + esc(l.name) + "</span><span class='n'>" + (n || "") + "</span></button>"; }).join("") +
-    "<div class='popsep'></div><button class='popi' data-a='tnew'><span class='pc'>" + ico("plus") + "</span><span class='grow'>Nieuwe lijst</span></button></div>";
+    "<div class='popsep'></div><button class='popi' data-a='tlnew'><span class='pc'>" + ico("plus") + "</span><span class='grow'>Nieuwe lijst</span></button></div>";
 }
 // Kaart: kleur, plaatje en naam van een todo-lijst.
 let temoTab = 0;
@@ -2689,7 +2722,7 @@ PAGES.todoset = () => {
     "<label class='lbl'>Kleur</label><div class='tsw'>" + TCOLORS.map(c => "<button class='" + (c === l.color ? "on" : "") + "' style='--c:" + c + "' data-a='tcolor' data-k='" + c + "' aria-label='Kleur " + c + "'></button>").join("") + "</div>" +
     "<label class='lbl'>Plaatje</label><div class='temobar'><input id='tdEmo' class='field' data-k='" + esc(id) + "' placeholder='Typ of plak een emoji' autocomplete='off' aria-label='Eigen emoji'></div>" +
     "<div class='temotabs' role='tablist'>" + [["⭐", "Favoriet"]].concat(EMOJI_GROUPS.map(g => [g[0], g[1]])).map((g, i) => "<button role='tab' class='" + (i === temoTab ? "on" : "") + "' data-a='temotab' data-k='" + i + "' aria-label='" + esc(g[1]) + "' aria-selected='" + (i === temoTab) + "'>" + g[0] + "</button>").join("") + "</div>" +
-    "<div class='temo'>" + (temoTab ? EMOJI_GROUPS[temoTab - 1][2].split(" ") : TEMOJI).map(e => "<button class='" + (e === l.emoji ? "on" : "") + "' data-a='temoji' data-k='" + e + "'>" + e + "</button>").join("") + "</div>" +
+    "<div class='temo' data-tab='" + temoTab + "'>" + (temoTab ? EMOJI_GROUPS[temoTab - 1][2].split(" ") : TEMOJI).map(e => "<button class='" + (e === l.emoji ? "on" : "") + "' data-a='temoji' data-k='" + e + "'>" + e + "</button>").join("") + "</div>" +
     "<button class='btn text danger wide' data-a='tdellist' data-k='" + esc(id) + "' style='margin-top:14px'>Lijst verwijderen</button>"};
 };
 // Kaart: een taak aanpassen, verplaatsen of verwijderen.
@@ -2709,17 +2742,17 @@ const TODO_ACT = {
   treorder:() => { closePop(); tReorder = tReorder ? null : curTodo(); render(true); },
   talpha:() => { closePop(); const id = curTodo(), open = todoItems(id).filter(([, t]) => !t.done); if (open.length < 2) return;
     const before = open.map(([k, t]) => [k, t.ord != null ? t.ord : null]);
-    open.sort((a, b) => a[1].text.localeCompare(b[1].text, "nl", {sensitivity:"base", numeric:true})).forEach(([k], i) => DB.set("todos", k, {ord:i}));
-    render(true); toast("Alfabetisch gesorteerd", "Ongedaan maken", () => { before.forEach(([k, o]) => S.todos[k] && DB.set("todos", k, {ord:o})); render(true); }); },
+    open.sort((a, b) => a[1].text.localeCompare(b[1].text, "nl", {sensitivity:"base", numeric:true})); bulk(() => open.forEach(([k], i) => DB.set("todos", k, {ord:i})));
+    toast("Alfabetisch gesorteerd", "Ongedaan maken", () => { before.forEach(([k, o]) => S.todos[k] && DB.set("todos", k, {ord:o})); render(true); }); },
   settodo:k => switchTodo(k),
-  tnew:() => { closePop(); const id = newTodoList("Nieuwe lijst"); pref.set("todo", id); render(true); setTimeout(() => { temoTab = 0; temoY = 0; openCard("todoset", id); setTimeout(() => { const i = $("tdName"); if (i) { i.focus(); i.select(); } }, 80); }, 30); },
-  tset:k => { temoTab = 0; temoY = 0; openCard("todoset", k); },
+  tlnew:() => { closePop(); const id = newTodoList("Nieuwe lijst"); pref.set("todo", id); render(true); setTimeout(() => { temoTab = 0; openCard("todoset", id); setTimeout(() => { const i = $("tdName"); if (i) { i.focus(); i.select(); } }, 80); }, 30); },
+  tset:k => { temoTab = 0; openCard("todoset", k); },
   tcolor:k => { tdFlush(); DB.set("todolists", args.todoset, {color:k}); render(true); },
-  temoji:k => { tdFlush(); DB.set("todolists", args.todoset, {emoji:k, emojiAuto:false}); keepTemoScroll(() => render(true)); },
-  temotab:k => { temoTab = +k || 0; temoY = 0; render(true); },
+  temoji:k => { tdFlush(); DB.set("todolists", args.todoset, {emoji:k, emojiAuto:false}); render(true); },
+  temotab:k => { temoTab = +k || 0; render(true); },
   tdellist:k => {
     const l = S.todolists[k], its = todoItems(k); if (!l) return;
-    closeCard(); DB.del("todolists", k); its.forEach(([id]) => DB.del("todos", id)); render(true);
+    closeCard(); bulk(() => { DB.del("todolists", k); its.forEach(([id]) => DB.del("todos", id)); });
     toast(l.name + " verwijderd", "Ongedaan maken", () => { DB.set("todolists", k, l); its.forEach(([id, t]) => DB.set("todos", id, t)); render(true); });
   },
   tadd:() => {
@@ -2737,7 +2770,7 @@ const TODO_ACT = {
   tedit:k => openCard("todoedit", k),
   tmove:k => { tdFlush(); const id = args.todoedit; DB.set("todos", id, {list:k}); render(true); toast("Verplaatst naar " + ((S.todolists[k] || {}).name || "lijst")); },
   tdel:k => { const t = S.todos[k]; if (!t) return; closeCard(); DB.del("todos", k); render(true); toast("Taak verwijderd", "Ongedaan maken", () => { DB.set("todos", k, t); render(true); }); },
-  tclear:k => { const ds = todoItems(k).filter(([, t]) => t.done); ds.forEach(([id]) => DB.del("todos", id)); render(true); toast(ds.length + (ds.length === 1 ? " afgeronde taak" : " afgeronde taken") + " gewist", "Ongedaan maken", () => { ds.forEach(([id, t]) => DB.set("todos", id, t)); render(true); }); }
+  tclear:k => { const ds = todoItems(k).filter(([, t]) => t.done); bulk(() => ds.forEach(([id]) => DB.del("todos", id))); toast(ds.length + (ds.length === 1 ? " afgeronde taak" : " afgeronde taken") + " gewist", "Ongedaan maken", () => { ds.forEach(([id, t]) => DB.set("todos", id, t)); render(true); }); }
 };
 Object.assign(ACT, TODO_ACT);
 /* ---------- Pushmelding bij wijzigingen in Todo ----------
@@ -2772,7 +2805,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) todoF
   wrap("tadd", o => { const was = new Set(Object.keys(S.todos)); o(); Object.keys(S.todos).filter(k => !was.has(k)).forEach(k => todoNote({a:"add", k, l:S.todos[k].list})); });
   wrap("ttog", (o, k) => { const t = S.todos[k]; o(k); if (t && !t.done) setTimeout(() => todoNote({a:"done", k, l:t.list}), 300); });
   wrap("tdel", (o, k) => { const t = S.todos[k]; o(k); if (t) todoNote({a:"del", k, l:t.list, t:t.text, lijst:S.todolists[t.list]}); });
-  wrap("tnew", o => { const was = new Set(Object.keys(S.todolists)); o(); Object.keys(S.todolists).filter(k => !was.has(k)).forEach(k => todoNote({a:"newlist", l:k})); });
+  wrap("tlnew", o => { const was = new Set(Object.keys(S.todolists)); o(); Object.keys(S.todolists).filter(k => !was.has(k)).forEach(k => todoNote({a:"newlist", l:k})); });
   wrap("tdellist", (o, k) => { const l = S.todolists[k]; o(k); if (l) todoNote({a:"dellist", l:k, t:l.name, lijst:l}); });
 })();
 // Geopend via een Todo-melding: meteen die lijst.
@@ -2815,17 +2848,12 @@ document.addEventListener("submit", e => { if (e.target.id === "tqForm") { e.pre
     row.style.transition = "transform .18s cubic-bezier(.2,.8,.2,1)"; row.style.transform = "translateY(" + (cur + target - now) + "px)";
     setTimeout(() => {
       if (box) box.classList.remove("dragging");
-      if (to !== from) order.forEach((r, i) => DB.set("todos", r.dataset.row, {ord:i}));
-      render(true);
+      if (to !== from) bulk(() => order.forEach((r, i) => DB.set("todos", r.dataset.row, {ord:i}))); else render(true);
     }, 190);
   };
   document.addEventListener("pointerup", end); document.addEventListener("pointercancel", end);
 })();
-// Emoji-keuze: scrollpositie bewaren bij het kiezen, en een zelf getypte emoji herkennen.
-let temoY = 0, temoEl = null;
-document.addEventListener("scroll", e => { if (e.target.classList && e.target.classList.contains("temo")) temoY = e.target.scrollTop; }, true);
-new MutationObserver(() => { const g = document.querySelector(".temo"); if (g && g !== temoEl) { temoEl = g; g.scrollTop = temoY; } }).observe(document.body, {childList:true, subtree:true});
-function keepTemoScroll(fn){ fn(); }
+// Een zelf getypte emoji herkennen.
 function firstEmoji(v){
   const parts = window.Intl && Intl.Segmenter ? [...new Intl.Segmenter("nl", {granularity:"grapheme"}).segment(v)].map(x => x.segment) : [...v];
   return parts.find(p => /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(p)) || "";
@@ -2834,7 +2862,7 @@ document.addEventListener("input", e => {
   if (e.target.id !== "tdEmo") return;
   const em = firstEmoji(e.target.value); if (!em) return;
   e.target.value = ""; e.target.blur();
-  DB.set("todolists", e.target.dataset.k, {emoji:em, emojiAuto:false}); keepTemoScroll(() => render(true));
+  DB.set("todolists", e.target.dataset.k, {emoji:em, emojiAuto:false}); render(true);
 });
 // Todo's altijd met een hoofdletter.
 const cap1 = v => v ? v.charAt(0).toLocaleUpperCase("nl") + v.slice(1) : v;
@@ -2847,7 +2875,7 @@ function tdFlush(){
 let tdTimer = 0;
 document.addEventListener("input", e => { if (e.target.id === "tdName" || e.target.id === "tdText") { clearTimeout(tdTimer); tdTimer = setTimeout(() => { tdFlush(); const n = $("tdName"), l = n && S.todolists[n.dataset.k]; const pv = document.querySelector(".tsethead"); if (pv && l) pv.innerHTML = todoIcon(l, 64); }, 400); } });
 document.addEventListener("change", e => { if (e.target.id === "tdName" || e.target.id === "tdText") { clearTimeout(tdTimer); tdTimer = setTimeout(() => { tdFlush(); render(); }, 350); } });
-// Demo: twee voorbeeldlijsten.
+// Demo: drie voorbeeldlijsten.
 function demoTodos(){
   if (DB !== Local || Object.keys(S.todolists).length || pref.get("todoInit", "")) return;
   pref.set("todoInit", "1");

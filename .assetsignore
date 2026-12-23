@@ -5,6 +5,7 @@
 wrangler.jsonc
 worker.js
 functions
+tests
 README.md
 firebase.json
 firestore.local.rules

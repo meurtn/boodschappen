@@ -11,6 +11,8 @@
     "run_worker_first": ["/api/*"]
   },
   "vars": {
+    // Alleen ingelogde gebruikers van dit Firebase-project mogen meldingen versturen.
+    "FIREBASE_PROJECT": "boodschappen-d2efd",
     // Openbaar, staat ook in index.html. De geheime helft (VAPID_PRIVATE_KEY) staat als Secret bij Cloudflare.
     "VAPID_PUBLIC_KEY": "BKBPCEYEfIHXTpgAZ8SrdVfZmcpN0lKHXNLBrZckkrO4b3_ILo5Cyii1xKnGUjPhWSK2MPHtEIDt_hxRTr1AEkc"
   },
